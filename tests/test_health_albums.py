@@ -88,24 +88,26 @@ def test_next_anniversary():
 
 def test_album_commands(store):
     tg = FakeTelegram()
-    assert "Додала: №1 14.03.2014 NACHT 🖤".replace(" 🖤", "") in handle_command(store, tg, "/album 14.03.2014 NACHT", "")
+    assert "Додала: №1 14.03.2014 NACHT" in handle_command(store, tg, "/album 14.03.2014 NACHT", "")
     assert "Як додати" in handle_command(store, tg, "/album 14.03 NACHT", "")  # no year
     assert "Як додати" in handle_command(store, tg, "/album 14.03.2014", "")  # no title
     assert "Не розумію" in handle_command(store, tg, "/album 31.02.2014 X", "")
     handle_command(store, tg, "/album 10.12.2018 무의식의 의식화\nТекст річниці", "cover")
     assert "№2" in handle_command(store, tg, "/albums", "")
     assert store.albums[0]["title"] == "NACHT" and store.albums[1]["cover"] == "cover"
+    assert "Опис оновила" in handle_command(store, tg, "/albumtext 1\nПерший альбом.\nДругий рядок", "")
+    assert store.albums[0]["text"] == "Перший альбом.\nДругий рядок"
+    assert "Надішли фото" in handle_command(store, tg, "/cover 1", "")
+    assert "Обкладинку додала" in handle_command(store, tg, "/cover 1", "pic")
+    assert store.albums[0]["cover"] == "pic" and "🖼 📝" in handle_command(store, tg, "/albums", "")
+    assert "немає" in handle_command(store, tg, "/albumtext 9 x", "")
     assert "Видалила" in handle_command(store, tg, "/delalbum 1", "")
     assert [a["id"] for a in store.albums] == [2]
 
 
-def test_albums_on_board(store):
-    today = date(2026, 12, 9)
-    store.add_album("14.03.2014 NACHT", "")
-    store.add_album("11.12.2018 Second", "")
-    board = store.board(today)
-    assert "<b>Річниці альбомів</b>\n• Second, 8 років (11.12) — <code>2 дн.</code>\n• NACHT, 13 років (14.03)" in board
-    assert "• 11.12 — 8 років альбому Second (<code>2 дн.</code>)" in board.split("\n\n")[0]
+def test_albums_stay_off_the_board(store):
+    store.add_album("10.12.2018 Second", "")
+    assert "Second" not in store.board(date(2026, 12, 9))
 
 
 def test_anniversary_post(store):

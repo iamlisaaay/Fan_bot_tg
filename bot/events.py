@@ -168,6 +168,19 @@ class Events:
             self._save()
             return f"Видалила: {self.describe_album(album)}"
 
+    def update_album(self, album_id: int, text: Optional[str] = None, cover: Optional[str] = None) -> str:
+        with self.lock:
+            album = next((a for a in self.albums if a["id"] == album_id), None)
+            if not album:
+                return f"Альбому №{album_id} немає. Список: /albums"
+            if text is not None:
+                album["text"] = text.strip()
+            if cover is not None:
+                album["cover"] = cover
+            self._save()
+            what = "Обкладинку додала" if cover is not None else "Опис оновила"
+            return f"{what}: {self.describe_album(album)}"
+
     def album_listing(self) -> str:
         with self.lock:
             if not self.albums:
@@ -176,8 +189,8 @@ class Events:
 
     @staticmethod
     def describe_album(album: dict) -> str:
-        cover = " 🖼" if album.get("cover") else ""
-        return f"№{album['id']} {date.fromisoformat(album['date']):%d.%m.%Y} {album['title']}{cover}"
+        extras = (" 🖼" if album.get("cover") else "") + (" 📝" if album.get("text") else "")
+        return f"№{album['id']} {date.fromisoformat(album['date']):%d.%m.%Y} {album['title']}{extras}"
 
     def _save(self) -> None:
         self.state.data["done"] = self.state.data["done"][-200:]
@@ -271,12 +284,6 @@ class Events:
             if day:
                 birthdays.append((day, birthday.get("name") or birthday["title"], birthday["title"]))
         birthdays.sort()
-        anniversaries = []  # (day, album title, years)
-        for album in self.albums:
-            day, years = next_anniversary(album["date"], today)
-            anniversaries.append((day, album["title"], years))
-        anniversaries.sort()
-
         def left(day: date) -> str:
             # Monospace makes the countdowns stand out as one column of numbers.
             days = (day - today).days
@@ -291,8 +298,7 @@ class Events:
         horizon = today + timedelta(days=board_cfg.get("nearest_days", 7))
         nearest = sorted(
             [(date.fromisoformat(e["date"]), full_title(e)) for e in events]
-            + [(day, title) for day, _, title in birthdays]
-            + [(day, f"{years} {years_word(years)} альбому {title}") for day, title, years in anniversaries],
+            + [(day, title) for day, _, title in birthdays],
             key=lambda item: item[0],
         )
         nearest = [i for i in nearest if i[0] <= horizon][: board_cfg.get("nearest_max", 3)]
@@ -302,11 +308,6 @@ class Events:
         if birthdays:
             sections.append([bold(board_cfg.get("birthdays_title", "Дні народження"))] + [
                 f"• {escape(name)} ({show_date(day, today)}) — {left(day)}" for day, name, _ in birthdays
-            ])
-        if anniversaries:
-            sections.append([bold(board_cfg.get("albums_title", "Річниці альбомів"))] + [
-                f"• {escape(title)}, {years} {years_word(years)} ({show_date(day, today)}) — {left(day)}"
-                for day, title, years in anniversaries
             ])
 
         # A tour is one block under its name; a single concert is a block of its own.
@@ -465,7 +466,9 @@ HELP = (
     "/board https://t.me/канал/123 – який пост каналу вважати дошкою\n\n"
     "Альбоми\n"
     "/album 14.03.2014 NACHT – додати альбом (можна з фото обкладинки); у річницю буде пост\n"
-    "/albums – список альбомів з номерами\n"
+    "/albums – список альбомів з номерами (🖼 – є обкладинка, 📝 – є опис)\n"
+    "/albumtext 2 текст – опис альбому №2 для поста в річницю (можна в кілька рядків)\n"
+    "/cover 2 + фото – обкладинка альбому №2\n"
     "/delalbum 2 – видалити альбом №2"
 )
 
@@ -493,6 +496,15 @@ def handle_command(events: Events, telegram: Telegram, text: str, photo: str) ->
         reply = events.add_album(args, photo)
     elif command == "/albums":
         return events.album_listing()
+    elif command in ("/albumtext", "/cover"):
+        match = re.match(r"(\d+)\s*(.*)", args.strip(), re.DOTALL)  # the text may start on the next line
+        if not match:
+            return f"Напиши номер альбому: {command} 2. Список: /albums"
+        if command == "/cover":
+            if not photo:
+                return "Надішли фото обкладинки з підписом /cover номер"
+            return events.update_album(int(match.group(1)), cover=photo)
+        return events.update_album(int(match.group(1)), text=match.group(2))
     elif command == "/delalbum":
         numbers = parse_numbers(args)
         if not numbers:
