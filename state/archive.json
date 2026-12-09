@@ -1,0 +1,55 @@
+{
+ "seen": {},
+ "meta": {},
+ "blocked_until": 0.0,
+ "queue": [
+  {
+   "id": 1,
+   "ready": true,
+   "kind": "youtube",
+   "video": "FBvgyqcqqAU",
+   "text": "선의 추구와 악의 실천",
+   "author": "Madmans Esprit",
+   "platform": "YouTube"
+  },
+  {
+   "id": 2,
+   "ready": true,
+   "kind": "youtube",
+   "video": "rE4d3Ty_WqI",
+   "text": "죽었으면 / Bitter Single Teaser",
+   "author": "Madmans Esprit",
+   "platform": "YouTube"
+  },
+  {
+   "id": 3,
+   "ready": true,
+   "kind": "youtube",
+   "video": "Ci0Zs6UMc4Y",
+   "text": "Hass und Ignoranz Teaser",
+   "author": "Madmans Esprit",
+   "platform": "YouTube"
+  },
+  {
+   "id": 4,
+   "ready": true,
+   "kind": "youtube",
+   "video": "Obyufdv3fEo",
+   "text": "Hass und Ignoranz Teaser 2",
+   "author": "Madmans Esprit",
+   "platform": "YouTube"
+  },
+  {
+   "id": 5,
+   "ready": true,
+   "kind": "youtube",
+   "video": "llMeG8886C8",
+   "text": "이분법 MV OUT ON SEPTEMBER 24TH 2023",
+   "author": "Madmans Esprit",
+   "platform": "YouTube"
+  }
+ ],
+ "next_id": 6,
+ "last_day": "",
+ "empty_noted": false
+}
