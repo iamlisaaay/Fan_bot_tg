@@ -17,7 +17,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from dotenv import load_dotenv
 
+from . import __main__ as runner
 from .__main__ import ROOT, load_config, run_platform
+from .health import Health
 from .compose import Composer
 from .archive import Archive
 from .events import Events
@@ -52,15 +54,20 @@ def serve_pings(port: int) -> None:
 
 def monitor_forever(cfg: dict, telegram: Telegram, platforms: list[str], minutes: float, events: Events, archive: Archive) -> None:
     args = argparse.Namespace(dry_run=False, send_latest=0, backfill_days=0)
+    health = Health(cfg)
+    names = {"x": "X", "youtube": "YouTube", "instagram": "Instagram"}
     while True:
         started = time.time()
         for platform in platforms:
+            errors = 1
             try:
                 errors = run_platform(platform, cfg, telegram, args)
                 if errors:
                     log.warning("%s: %d errors this round", platform, errors)
             except Exception:  # the loop must survive anything one round throws
                 log.exception("%s round failed", platform)
+            health.round(telegram, names.get(platform, platform), ok=not errors)
+        health.check(telegram, runner.last_published)
         for job in (events, archive):
             try:
                 job.tick(telegram)

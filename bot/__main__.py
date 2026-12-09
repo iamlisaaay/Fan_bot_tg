@@ -23,6 +23,7 @@ log = logging.getLogger("bot")
 ROOT = Path(__file__).resolve().parent.parent
 ALL_PLATFORMS = ["youtube", "x", "instagram"]
 PAUSE_BETWEEN_POSTS = 3
+last_published = time.time()  # when a post last went out; the server warns after a long silence
 
 
 def build_source(platform: str, cfg: dict):
@@ -62,6 +63,8 @@ def publish(post: Post, cfg: dict, telegram: Telegram | None) -> None:
         print(f"\n===== {post.id} [{media}]\n{rendered.caption}{extra}")
         return
     telegram.send_post(rendered, post.media)
+    global last_published
+    last_published = time.time()
     time.sleep(PAUSE_BETWEEN_POSTS)
 
 

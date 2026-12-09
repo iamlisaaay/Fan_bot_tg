@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 GOOGLE = "https://translate.googleapis.com/translate_a/single"
 MYMEMORY = "https://api.mymemory.translated.net/get"
 MYMEMORY_LIMIT = 450  # it rejects queries over 500 characters; keep a margin
+# Why DeepL failed last time while a key is set; "" when it works. Read by bot.health.
+deepl_problem = ""
 
 
 @dataclass
@@ -142,12 +144,17 @@ def translate(text: str, cfg: dict) -> Translation:
         return Translation()
     target = cfg.get("target", "uk")
     result = None
+    global deepl_problem
     for provider in (deepl, google, mymemory):
         try:
             result = provider(text, target)
+            if provider is deepl:
+                deepl_problem = ""
             break
         except TranslationError as exc:
             log.info("%s; trying the next translator", exc)
+            if provider is deepl and os.environ.get("DEEPL_API_KEY", "").strip():
+                deepl_problem = str(exc).removeprefix("DeepL: ")
     if result is None:
         log.warning("Translation failed, posting without it")
         return Translation()
