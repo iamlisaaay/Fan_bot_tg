@@ -118,11 +118,11 @@ def test_add_events_and_board(store):
     assert board.index("Варшава") < board.index("Берлін") < board.index("Сомюля")
 
 
-def test_poster_only_with_one_event(store):
+def test_poster_goes_to_every_event_of_the_message(store):
     today = date(2026, 12, 9)
-    assert "Афішу не прикріпила" in store.add("20.12 A\n21.12 B", "file1", today)
+    store.add("20.12 A\n21.12 B", "file1", today)
     store.add("22.12 C", "file2", today)
-    assert [e["poster"] for e in store.events] == ["", "", "file2"]
+    assert [e["poster"] for e in store.events] == ["file1", "file1", "file2"]
     store.set_poster(1, "file3", today)
     assert store.find(1)["poster"] == "file3"
 

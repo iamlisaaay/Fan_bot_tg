@@ -130,10 +130,8 @@ class Events:
                     current["text"] = (current["text"] + "\n" + line).strip("\n")
                 elif line.strip():
                     problems.append(f"Рядок без дати пропущено: {line.strip()}")
-            if poster and len(added) == 1:
-                added[0]["poster"] = poster
-            elif poster and len(added) > 1:
-                problems.append("Афішу не прикріпила: подій кілька. Додай її командою /poster номер.")
+            for event in added:  # a tour poster serves every date of the tour
+                event["poster"] = poster
             self.events.extend(added)
             self.events.sort(key=lambda e: e["date"])
             if added:
