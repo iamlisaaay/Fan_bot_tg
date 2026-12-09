@@ -55,6 +55,7 @@ def no_network(monkeypatch):
         "title": f"Video {vid}", "author_name": "Madmans Esprit",
         "author_url": "https://www.youtube.com/@MadmansEsprit",
     })
+    monkeypatch.setattr(archive_mod, "youtube_date", lambda vid: "2020-05-09" if vid.startswith("A") else "")
 
 
 @pytest.fixture
@@ -159,3 +160,43 @@ def test_survives_restart(tmp_path):
     first = Archive(tmp_path / "a.json", CFG)
     first.add_links("https://youtu.be/AAAAAAAAAAA")
     assert Archive(tmp_path / "a.json", CFG).queue[0]["video"] == "AAAAAAAAAAA"
+
+
+def test_dates(bot):
+    from bot.archive import long_date, parse_full_date, split_date
+    assert long_date("2019-03-14") == "14 березня 2019"
+    assert parse_full_date("14.03.2019") == "2019-03-14" and parse_full_date("31.02.2019") is None
+    assert parse_full_date("14.03") is None
+    assert split_date("14.03.2019 first\nsecond") == ("2019-03-14", "first\nsecond")
+    assert split_date("14.03.2019\ntext") == ("2019-03-14", "text")
+    assert split_date("just text") == ("", "just text")
+
+
+def test_youtube_date_under_headline(bot):
+    tg, arc = bot.telegram, bot.archive
+    bot.handle(msg(text="/archive https://youtu.be/AAAAAAAAAAA"))
+    assert arc.queue[0]["date"] == "2020-05-09"
+    arc.tick(tg, at(19))
+    caption = tg.posts[0][0].caption
+    assert caption.startswith("<b>Архівне відео на акаунті Madmans Esprit в YouTube</b>\n<i>9 травня 2020</i>\n\n")
+
+
+def test_youtube_without_date(bot):
+    bot.handle(msg(text="/archive https://youtu.be/BBBBBBBBBBB"))
+    bot.archive.tick(bot.telegram, at(19))
+    assert "<i>" not in bot.telegram.posts[0][0].caption.split("\n\n")[0]
+
+
+def test_manual_date_and_date_command(bot):
+    bot.handle(msg(1, photo=[{"file_id": "a"}], caption="/archive 14.03.2019\nOld text"))
+    item = bot.archive.queue[0]
+    assert item["date"] == "2019-03-14" and item["text"] == "Old text"
+    bot.handle(msg(2, photo=[{"file_id": "b"}], caption="/archive\nNo date"))
+    second = bot.archive.queue[1]
+    assert second["date"] == ""
+    bot.handle(msg(3, text=f"/date {second['id']} 01.02.2018"))
+    assert second["date"] == "2018-02-01" and "Дату додала" in bot.telegram.admin_texts()[-1]
+    bot.handle(msg(4, text=f"/date {second['id']} вчора"))
+    assert "повністю" in bot.telegram.admin_texts()[-1]
+    post, _ = bot.archive.build({**item, "author": "Kyuho", "platform": "Instagram"})
+    assert post.subtitle == "14 березня 2019"

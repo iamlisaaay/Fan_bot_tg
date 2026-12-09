@@ -91,7 +91,7 @@ class Composer:
 
     def _command(self, text: str, media: list[tuple[str, str]]) -> None:
         command = text.strip().split()[0].split("@")[0].lower()
-        if self.archive and command in ("/archive", "/queue", "/unqueue"):
+        if self.archive and command in ("/archive", "/queue", "/unqueue", "/date"):
             self._archive_command(command, text.strip()[len(text.strip().split()[0]):], media)
             return
         reply = None
@@ -105,6 +105,10 @@ class Composer:
     def _archive_command(self, command: str, args: str, media: list[tuple[str, str]]) -> None:
         if command == "/queue":
             self._say(self.archive.listing())
+        elif command == "/date":
+            number, _, when = args.strip().partition(" ")
+            self._say(self.archive.set_date(int(number), when) if number.isdigit()
+                      else "Напиши так: /date 3 14.03.2019. Номери: /queue")
         elif command == "/unqueue":
             numbers = dates.parse_numbers(args)
             self._say(self.archive.remove(numbers) if numbers else "Напиши номер: /unqueue 3. Список: /queue")

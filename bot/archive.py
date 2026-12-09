@@ -34,10 +34,12 @@ PLATFORMS = {"ig": "Instagram", "x": "X", "yt": "YouTube", "tt": "TikTok", "othe
 HELP = (
     "Архів (один пост щодня о {hour}:00)\n"
     "/archive + посилання на YouTube, кожне з нового рядка – додати відео\n"
-    "/archive як підпис до фото/відео/альбому – додати свій пост; під командою – текст оригіналу. "
+    "/archive 14.03.2019 як підпис до фото/відео/альбому – додати свій пост (дата необов'язкова); "
+    "під командою – текст оригіналу. "
     "Далі я спитаю кнопками, хто й де це опублікував\n"
     "/queue – що в черзі\n"
-    "/unqueue 3 – прибрати №3 з черги (можна 1-5)"
+    "/unqueue 3 – прибрати №3 з черги (можна 1-5)\n"
+    "/date 3 14.03.2019 – дата публікації для №3 (у YouTube я знаходжу її сама)"
 )
 
 
@@ -55,6 +57,61 @@ def youtube_info(vid: str) -> dict:
     )
     response.raise_for_status()
     return response.json()
+
+
+BROWSER = {
+    # With a plain user agent YouTube serves a page without the date.
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    "Accept-Language": "en",
+}
+PUBLISHED = re.compile(r'"publishDate":"(\d{4}-\d{2}-\d{2})|itemprop="datePublished" content="(\d{4}-\d{2}-\d{2})')
+
+
+def youtube_date(vid: str) -> str:
+    """The upload date as YYYY-MM-DD, or "" when YouTube doesn't tell (it may refuse servers)."""
+    try:
+        response = requests.get(f"https://www.youtube.com/watch?v={vid}", headers=BROWSER, timeout=30)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        log.info("No upload date for %s: %s", vid, exc)
+        return ""
+    match = PUBLISHED.search(response.text)
+    return (match.group(1) or match.group(2)) if match else ""
+
+
+MONTHS = ["січня", "лютого", "березня", "квітня", "травня", "червня",
+          "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"]
+
+
+def long_date(iso: str) -> str:
+    """2019-03-14 -> "14 березня 2019"."""
+    day = date.fromisoformat(iso)
+    return f"{day.day} {MONTHS[day.month - 1]} {day.year}"
+
+
+FULL_DATE = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4})")
+
+
+def parse_full_date(text: str) -> Optional[str]:
+    """"14.03.2019" -> "2019-03-14"; None when it isn't a real date with a year."""
+    match = FULL_DATE.fullmatch(text.strip())
+    if not match:
+        return None
+    try:
+        return date(int(match.group(3)), int(match.group(2)), int(match.group(1))).isoformat()
+    except ValueError:
+        return None
+
+
+def split_date(text: str) -> tuple[str, str]:
+    """A date right after /archive ("14.03.2019 text…") -> (iso date, the rest)."""
+    first, _, rest = text.strip().partition("\n")
+    head, _, tail = first.strip().partition(" ")
+    found = parse_full_date(head)
+    if not found:
+        return "", text.strip()
+    return found, "\n".join(part for part in (tail.strip(), rest) if part).strip()
 
 
 class Archive:
@@ -109,7 +166,8 @@ class Archive:
                 continue
             account = self.account_by_youtube(info.get("author_url", ""), info.get("author_name", ""))
             added.append(self._new_item(kind="youtube", video=vid, text=info.get("title", ""),
-                                        author=account["name"], platform="YouTube", ready=True))
+                                        author=account["name"], platform="YouTube", ready=True,
+                                        date=youtube_date(vid)))
         with self.lock:
             self.queue.extend(added)
             if added:
@@ -119,9 +177,13 @@ class Archive:
         return "\n".join(lines + problems + ([self.summary()] if added else []))
 
     def add_manual(self, media: list[tuple[str, str]], text: str) -> dict:
-        """Queued but not ready: the author and platform are asked with buttons next."""
+        """Queued but not ready: the author and platform are asked with buttons next.
+
+        The text may start with the post's date: "14.03.2019 original text…".
+        """
+        published, text = split_date(text)
         with self.lock:
-            item = self._new_item(kind="manual", media=[list(m) for m in media], text=text.strip(),
+            item = self._new_item(kind="manual", media=[list(m) for m in media], text=text, date=published,
                                   author="", platform="")
             self.queue.append(item)
             self.state.save()
@@ -187,7 +249,20 @@ class Archive:
         what = "відео" if item["kind"] == "youtube" else f"пост, {len(item.get('media', []))} медіа"
         title = (item.get("text") or "без тексту").split("\n")[0][:60]
         author = item.get("author") or "автор не вибраний"
-        return f"№{item['id']} {author} ({what}): {title}"
+        when = f", {date.fromisoformat(item['date']):%d.%m.%Y}" if item.get("date") else ", без дати"
+        return f"№{item['id']} {author} ({what}{when}): {title}"
+
+    def set_date(self, item_id: int, text: str) -> str:
+        found = parse_full_date(text)
+        if not found:
+            return "Напиши дату повністю: /date 3 14.03.2019"
+        with self.lock:
+            item = self.find(item_id)
+            if not item:
+                return f"№{item_id} у черзі немає. Список: /queue"
+            item["date"] = found
+            self.state.save()
+            return f"Дату додала: {self.describe(item)}"
 
     def ready(self) -> list[dict]:
         return [i for i in self.queue if i.get("ready")]
@@ -225,8 +300,11 @@ class Archive:
         label = headline(account, noun, item["platform"]) if item["platform"] else (
             f"{noun} від {account['from']}" if account.get("from") else f"{noun} {account['name']}")
         url = f"https://www.youtube.com/watch?v={item['video']}" if item["kind"] == "youtube" else ""
+        if item["kind"] == "youtube" and not item.get("date"):
+            item["date"] = youtube_date(item["video"])  # it may have failed when the link was added
         post = Post(id=f"archive:{item['id']}", source_key="archive", author=account["name"],
-                    label=label, url=url, text=item.get("text", ""))
+                    label=label, url=url, text=item.get("text", ""),
+                    subtitle=long_date(item["date"]) if item.get("date") else "")
         if "translation" in item:
             translation = Translation(item["translation"])
         else:

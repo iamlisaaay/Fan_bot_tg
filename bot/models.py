@@ -29,6 +29,7 @@ class Post:
     media: list[Media] = field(default_factory=list)
     timestamp: float = 0.0  # used to publish in chronological order
     tags: list[str] = field(default_factory=list)  # hashtags without "#"
+    subtitle: str = ""  # an italic line under the headline, e.g. an archive post's date
 
 
 def headline(account: dict, noun: str, platform: str) -> str:
