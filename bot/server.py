@@ -19,13 +19,14 @@ from dotenv import load_dotenv
 
 from .__main__ import ROOT, load_config, run_platform
 from .compose import Composer
+from .archive import Archive
 from .events import Events
 from .github_state import GitHubState
 from .state import State
 from .telegram import Telegram, TelegramError
 
 log = logging.getLogger("bot.server")
-STATE_FILES = ["youtube.json", "x.json", "instagram.json", "events.json"]
+STATE_FILES = ["youtube.json", "x.json", "instagram.json", "events.json", "archive.json"]
 
 
 class Ping(BaseHTTPRequestHandler):
@@ -49,7 +50,7 @@ def serve_pings(port: int) -> None:
     ThreadingHTTPServer(("0.0.0.0", port), Ping).serve_forever()
 
 
-def monitor_forever(cfg: dict, telegram: Telegram, platforms: list[str], minutes: float, events: Events) -> None:
+def monitor_forever(cfg: dict, telegram: Telegram, platforms: list[str], minutes: float, events: Events, archive: Archive) -> None:
     args = argparse.Namespace(dry_run=False, send_latest=0, backfill_days=0)
     while True:
         started = time.time()
@@ -60,10 +61,11 @@ def monitor_forever(cfg: dict, telegram: Telegram, platforms: list[str], minutes
                     log.warning("%s: %d errors this round", platform, errors)
             except Exception:  # the loop must survive anything one round throws
                 log.exception("%s round failed", platform)
-        try:
-            events.tick(telegram)
-        except Exception:
-            log.exception("Events round failed")
+        for job in (events, archive):
+            try:
+                job.tick(telegram)
+            except Exception:
+                log.exception("%s round failed", type(job).__name__)
         time.sleep(max(60.0, minutes * 60 - (time.time() - started)))
 
 
@@ -131,14 +133,15 @@ def main() -> int:
     platforms = [p.strip() for p in os.environ.get("PLATFORMS", "youtube,x").split(",") if p.strip()]
     minutes = float(os.environ.get("CHECK_EVERY_MINUTES", "10"))
     events = Events(ROOT / "state" / "events.json", cfg)
+    archive = Archive(ROOT / "state" / "archive.json", cfg)
     monitor_bot = Telegram(token, cfg["channel"]["chat_id"], admin_id)
     threading.Thread(
-        target=monitor_forever, args=(cfg, monitor_bot, platforms, minutes, events), daemon=True
+        target=monitor_forever, args=(cfg, monitor_bot, platforms, minutes, events, archive), daemon=True
     ).start()
     log.info("Running: port %s, checking %s every %s min", port, ",".join(platforms) or "nothing", minutes)
 
     compose_bot = Telegram(token, cfg["channel"]["chat_id"], admin_id)
-    compose_forever(compose_bot, Composer(compose_bot, cfg, admin_id, events))
+    compose_forever(compose_bot, Composer(compose_bot, cfg, admin_id, events, archive))
     return 0
 
 

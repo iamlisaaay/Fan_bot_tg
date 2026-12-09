@@ -15,6 +15,8 @@ import sys
 from dotenv import load_dotenv
 
 from . import events as dates
+from .archive import HELP as archive_help
+from .archive import Archive
 from .__main__ import ROOT, load_config
 from .enrich import kyiv_time, tags_for
 from .formatting import render
@@ -58,10 +60,11 @@ def decode_ids(data: str) -> list[int]:
 
 
 class Composer:
-    def __init__(self, telegram: Telegram, cfg: dict, admin_id: str, events: "dates.Events | None" = None):
+    def __init__(self, telegram: Telegram, cfg: dict, admin_id: str,
+                 events: "dates.Events | None" = None, archive: "Archive | None" = None):
         self.telegram = telegram
         self.events = events
-        self.command_albums: set[str] = set()  # albums whose caption was a command
+        self.archive = archive
         self.cfg = cfg
         self.admin_id = str(admin_id)
         self.albums: dict[str, list[dict]] = {}
@@ -78,31 +81,52 @@ class Composer:
         if str(message.get("from", {}).get("id")) != self.admin_id:
             return
         text = message.get("text") or message.get("caption") or ""
-        group = message.get("media_group_id")
-        if group in self.command_albums:
-            return  # the other photos of an album sent with a command
-        if text.startswith("/"):
-            if group:
-                self.command_albums.add(group)
-            self._command(text, extract_media(message))
-        elif group:
+        if message.get("media_group_id"):
             # Telegram delivers an album as separate messages; collect them first.
             self.albums.setdefault(message["media_group_id"], []).append(message)
+        elif text.startswith("/"):
+            self._command(text, extract_media(message))
         else:
             self._make_draft([message])
 
     def _command(self, text: str, media: list[tuple[str, str]]) -> None:
+        command = text.strip().split()[0].split("@")[0].lower()
+        if self.archive and command in ("/archive", "/queue", "/unqueue"):
+            self._archive_command(command, text.strip()[len(text.strip().split()[0]):], media)
+            return
         reply = None
         if self.events:
             photo = next((file_id for kind, file_id in media if kind in ("photo", "document")), "")
             reply = dates.handle_command(self.events, self.telegram, text, photo)
         extra = "\n\n" + dates.HELP if self.events else ""
+        extra += "\n\n" + archive_help.format(hour=self.archive.hour) if self.archive else ""
         self._say(reply or HELP + extra)
+
+    def _archive_command(self, command: str, args: str, media: list[tuple[str, str]]) -> None:
+        if command == "/queue":
+            self._say(self.archive.listing())
+        elif command == "/unqueue":
+            numbers = dates.parse_numbers(args)
+            self._say(self.archive.remove(numbers) if numbers else "Напиши номер: /unqueue 3. Список: /queue")
+        elif media:
+            item = self.archive.add_manual(media, args)
+            self.telegram._call("sendMessage", {
+                "chat_id": self.admin_id,
+                "text": f"Архівний пост №{item['id']}. Хто це опублікував?",
+                "reply_markup": json.dumps(self.archive.author_buttons(item)),
+            })
+        else:
+            self._say(self.archive.add_links(args))
 
     def flush_albums(self) -> None:
         albums, self.albums = self.albums, {}
         for messages in albums.values():
-            self._make_draft(sorted(messages, key=lambda m: m["message_id"]))
+            messages = sorted(messages, key=lambda m: m["message_id"])
+            caption = next((m.get("caption") for m in messages if m.get("caption")), "")
+            if caption.startswith("/"):
+                self._command(caption, [item for m in messages for item in extract_media(m)])
+            else:
+                self._make_draft(messages)
 
     def _make_draft(self, messages: list[dict]) -> None:
         media = [item for m in messages for item in extract_media(m)]
@@ -142,6 +166,9 @@ class Composer:
             self.telegram._call("answerCallbackQuery", {"callback_query_id": query["id"]})
         except TelegramError:
             pass
+        if action == "arc" and self.archive:
+            self._archive_button(query, encoded)
+            return
         if encoded in self.handled:
             return
         self.handled.add(encoded)
@@ -163,6 +190,19 @@ class Composer:
             "message_id": query["message"]["message_id"],
             "text": "✅ Опубліковано" if action == "pub" else "❌ Скасовано",
         })
+
+    def _archive_button(self, query: dict, data: str) -> None:
+        text, keyboard, ready = self.archive.on_button(data)
+        edit = {"chat_id": self.admin_id, "message_id": query["message"]["message_id"], "text": text}
+        if keyboard:
+            edit["reply_markup"] = json.dumps(keyboard)
+        self.telegram._call("editMessageText", edit)
+        if ready:
+            try:
+                self.telegram._call("sendMessage", {"chat_id": self.admin_id, "text": "Так він виглядатиме в каналі:"})
+                self.archive.send(self.telegram, ready, chat_id=self.admin_id)
+            except TelegramError as exc:
+                self._say(f"Не вдалось показати попередній перегляд: {exc}")
 
     def _say(self, text: str) -> None:
         self.telegram._call("sendMessage", {"chat_id": self.admin_id, "text": text})

@@ -84,6 +84,18 @@ def bold(text: str) -> str:
     return f"<b>{escape(text)}</b>"
 
 
+def parse_numbers(text: str) -> list[int]:
+    """"3", "1-12", "1, 4, 7" or "1 4 7" -> the numbers; [] when it isn't that."""
+    numbers = []
+    for part in text.replace(",", " ").split():
+        part = part.lstrip("№#")
+        first, dash, last = part.partition("-")
+        if not first.isdigit() or (dash and not last.isdigit()):
+            return []
+        numbers += range(int(first), int(last or first) + 1)
+    return numbers
+
+
 def message_id_from(text: str) -> Optional[int]:
     """Accepts "123" or a post link like https://t.me/channel/123."""
     match = re.fullmatch(r"(?:https?://)?(?:t\.me/\S+/)?(\d+)/?", text.strip())
@@ -194,31 +206,38 @@ class Events:
         """Three parts: the next few days, birthdays, then all concerts with tours grouped."""
         board_cfg = self.cfg.get("board") or {}
         events = [e for e in self.events if e["date"] >= today.isoformat()]
-        birthdays = []
+        birthdays = []  # (day, name for the birthdays list, title for "soon")
         for birthday in self.cfg.get("birthdays") or []:
             day = next_birthday(birthday["date"], today)
             if day:
-                birthdays.append((day, birthday["title"]))
+                birthdays.append((day, birthday.get("name") or birthday["title"], birthday["title"]))
         birthdays.sort()
 
+        def left(day: date) -> str:
+            # Monospace makes the countdowns stand out as one column of numbers.
+            days = (day - today).days
+            return f"<code>{'сьогодні' if days == 0 else 'завтра' if days == 1 else f'{days} дн.'}</code>"
+
         def line(day: date, title: str) -> str:
-            return f"{escape(title)} – {countdown(day, today)} ({show_date(day, today)})"
+            return f"• {show_date(day, today)} — {escape(title)} ({left(day)})"
 
         sections = []
         if board_cfg.get("header"):
             sections.append([board_cfg["header"].strip()])  # HTML allowed
         horizon = today + timedelta(days=board_cfg.get("nearest_days", 7))
         nearest = sorted(
-            [(date.fromisoformat(e["date"]), full_title(e)) for e in events] + birthdays,
+            [(date.fromisoformat(e["date"]), full_title(e)) for e in events]
+            + [(day, title) for day, _, title in birthdays],
             key=lambda item: item[0],
         )
         nearest = [i for i in nearest if i[0] <= horizon][: board_cfg.get("nearest_max", 3)]
         if nearest:
-            sections.append([bold(board_cfg.get("nearest_title", "Найближчим часом"))]
+            sections.append([bold(board_cfg.get("nearest_title", "Скоро"))]
                             + [line(*i) for i in nearest])
         if birthdays:
-            sections.append([bold(board_cfg.get("birthdays_title", "Дні народження"))]
-                            + [line(*i) for i in birthdays])
+            sections.append([bold(board_cfg.get("birthdays_title", "Дні народження"))] + [
+                f"• {escape(name)} ({show_date(day, today)}) — {left(day)}" for day, name, _ in birthdays
+            ])
 
         # A tour is one block under its name; a single concert is a block of its own.
         blocks: dict[str, list[dict]] = {}
@@ -233,7 +252,7 @@ class Events:
                 concerts.append(line(date.fromisoformat(block[0]["date"]), block[0]["title"]))
                 after_tour = False
             else:
-                concerts += ["", f"<i>{escape(key)}</i>"]
+                concerts += ["", bold(key)]
                 concerts += [line(date.fromisoformat(e["date"]), e["title"]) for e in block]
                 after_tour = True
         if events:
@@ -350,8 +369,8 @@ HELP = (
     "Дати\n"
     "/event 14.03.2027 Назва – додати подію (можна з фото афіші)\n"
     "/events – список подій з номерами\n"
-    "/poster 3 + фото – додати афішу до події №3\n"
-    "/del 3 – видалити подію №3\n"
+    "/poster 3 + фото – додати афішу до події №3 (можна 1-12)\n"
+    "/del 3 – видалити подію №3 (можна 1-12 або 1, 4, 7)\n"
     "/board – оновити дошку зараз\n"
     "/board https://t.me/канал/123 – який пост каналу вважати дошкою"
 )
@@ -371,15 +390,15 @@ def handle_command(events: Events, telegram: Telegram, text: str, photo: str) ->
     elif command == "/events":
         return events.listing(today)
     elif command in ("/poster", "/del"):
-        number = args.strip().lstrip("№#")
-        if not number.isdigit():
-            return f"Напиши номер події, наприклад {command} 3. Список: /events"
+        numbers = parse_numbers(args)
+        if not numbers:
+            return f"Напиши номер події, наприклад {command} 3 (або 1-12). Список: /events"
         if command == "/poster":
             if not photo:
                 return "Надішли фото афіші з підписом /poster номер"
-            reply = events.set_poster(int(number), photo, today)
+            reply = "\n".join(events.set_poster(n, photo, today) for n in numbers)
         else:
-            reply = events.delete(int(number), today)
+            reply = "\n".join(events.delete(n, today) for n in numbers)
     elif command == "/board":
         if args.strip():
             message_id = message_id_from(args)
