@@ -15,6 +15,7 @@ import sys
 from dotenv import load_dotenv
 
 from . import events as dates
+from . import promo
 from .archive import HELP as archive_help
 from .archive import Archive
 from .__main__ import ROOT, load_config
@@ -85,12 +86,15 @@ class Composer:
             # Telegram delivers an album as separate messages; collect them first.
             self.albums.setdefault(message["media_group_id"], []).append(message)
         elif text.startswith("/"):
-            self._command(text, extract_media(message))
+            self._command(text, extract_media(message), message.get("entities") or message.get("caption_entities"))
         else:
             self._make_draft([message])
 
-    def _command(self, text: str, media: list[tuple[str, str]]) -> None:
+    def _command(self, text: str, media: list[tuple[str, str]], entities: list[dict] | None = None) -> None:
         command = text.strip().split()[0].split("@")[0].lower()
+        if command == "/promo":
+            self._promo(text, media, entities)
+            return
         if self.archive and command in ("/archive", "/queue", "/unqueue", "/date"):
             self._archive_command(command, text.strip()[len(text.strip().split()[0]):], media)
             return
@@ -99,6 +103,7 @@ class Composer:
             photo = next((file_id for kind, file_id in media if kind in ("photo", "document")), "")
             reply = dates.handle_command(self.events, self.telegram, text, photo)
         extra = "\n\n" + dates.HELP if self.events else ""
+        extra += "\n\nРекламний пост з кнопками: /promo (напиши без тексту – покажу, як)"
         extra += "\n\n" + archive_help.format(hour=self.archive.hour) if self.archive else ""
         self._say(reply or HELP + extra)
 
@@ -161,6 +166,62 @@ class Composer:
             ]]}),
         })
 
+    def _promo(self, text: str, media: list[tuple[str, str]], entities: list[dict] | None) -> None:
+        parsed = promo.parse(text, entities)
+        if not parsed:
+            self._say(promo.HELP)
+            return
+        body, body_entities, keyboard = parsed
+        photo = next((file_id for kind, file_id in media if kind == "photo"), "")
+        message = {"chat_id": self.admin_id, "reply_markup": json.dumps(keyboard)}
+        try:
+            if photo:
+                preview = self.telegram._call("sendPhoto", {**message, "photo": photo, "caption": body,
+                                                            "caption_entities": json.dumps(body_entities)})
+            else:
+                preview = self.telegram._call("sendMessage", {**message, "text": body,
+                                                              "entities": json.dumps(body_entities)})
+        except TelegramError as exc:
+            self._say(f"Не вдалось показати пост: {exc}")
+            return
+        # The question replies to the preview, so the button finds the post and its buttons there.
+        self.telegram._call("sendMessage", {
+            "chat_id": self.admin_id,
+            "reply_to_message_id": preview["message_id"],
+            "text": "Ось пост з кнопками. Його можна переслати іншим адмінам – кнопки збережуться.\n"
+                    "Опублікувати його і в нашому каналі?",
+            "reply_markup": json.dumps({"inline_keyboard": [[
+                {"text": "✅ Опублікувати", "callback_data": "promo:pub"},
+                {"text": "Ні", "callback_data": "promo:no"},
+            ]]}),
+        })
+
+    def _promo_button(self, query: dict, action: str) -> None:
+        preview = query["message"].get("reply_to_message")
+        key = f"promo:{query['message']['message_id']}"
+        if key in self.handled:
+            return  # a double click must not publish twice
+        self.handled.add(key)
+        done = "❌ Не публікую"
+        if action == "pub":
+            if not preview:
+                self._say("Не знайшла пост. Надішли /promo ще раз.")
+                return
+            try:
+                self.telegram._call("copyMessage", {
+                    "chat_id": self.telegram.chat_id, "from_chat_id": self.admin_id,
+                    "message_id": preview["message_id"],
+                    "reply_markup": json.dumps(preview.get("reply_markup") or {}),
+                })
+            except TelegramError as exc:
+                self.handled.discard(key)
+                self._say(f"Не вдалось опублікувати: {exc}")
+                return
+            done = "✅ Опубліковано"
+        self.telegram._call("editMessageText", {
+            "chat_id": self.admin_id, "message_id": query["message"]["message_id"], "text": done,
+        })
+
     def _on_button(self, query: dict) -> None:
         if str(query["from"]["id"]) != self.admin_id:
             return
@@ -172,6 +233,9 @@ class Composer:
             pass
         if action == "arc" and self.archive:
             self._archive_button(query, encoded)
+            return
+        if action == "promo":
+            self._promo_button(query, encoded)
             return
         if encoded in self.handled:
             return
