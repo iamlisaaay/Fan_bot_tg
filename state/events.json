@@ -106,9 +106,17 @@
    "group": "Європейський тур 2027",
    "text": "",
    "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 33,
+   "date": "2027-02-25",
+   "title": "Токіо, Ikebukuro Tegatana",
+   "group": "My Funny Valentine 2027",
+   "text": "Разом із dieS і 鯨骨生物群集",
+   "poster": "AgACAgIAAxkBAAMQaxl86Y_1-LLzszE7V4mPM30Mu7MAAr8kaxudQtFIX4g20lpEOuIBAAMCAAN5AAM9BA"
   }
  ],
- "next_id": 33,
+ "next_id": 34,
  "board_id": 16,
  "done": []
 }
