@@ -15,7 +15,7 @@ CFG = {
         {"name": "Geon", "tag": "Geon"},
         {"name": "KILLING DAZE Management", "x": "killingdazemgmt", "only_mentions": True},
     ],
-    "birthdays": [{"title": "🎂 ДН Сомюля", "date": "17.02"}],
+    "birthdays": [{"title": "ДН Сомюля", "date": "17.02"}],
     "board": {"title": "Дати"},
 }
 
@@ -108,13 +108,13 @@ def test_message_id_from():
 
 def test_add_events_and_board(store):
     today = date(2026, 12, 9)
-    reply = store.add("20.12.2026 🎤 Варшава\nПриходьте!\n21.12.2026 🎤 Берлін", "", today)
+    reply = store.add("20.12.2026 Варшава\nПриходьте!\n21.12.2026 Берлін", "", today)
     assert "№1" in reply and "№2" in reply
     assert store.events[0]["text"] == "Приходьте!"
     board = store.board(today)
     assert board.splitlines()[0] == "<b>Дати</b>"
-    assert "🎤 Варшава – через 11 днів (20.12)" in board
-    assert "🎂 ДН Сомюля – через 70 днів (17.02)" in board
+    assert "Варшава – через 11 днів (20.12)" in board
+    assert "ДН Сомюля – через 70 днів (17.02)" in board
     assert board.index("Варшава") < board.index("Берлін") < board.index("Сомюля")
 
 

@@ -513,6 +513,6 @@ def test_live_page_parsing():
     from bot.sources.youtube import parse_live_page
     page = '<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk"><meta name="title" content="Stream &amp; chat">"isLive":true'
     post = parse_live_page(page, "youtube:@x", {"name": "Madmans Esprit"})
-    assert post.id == "abcdefghijk" and post.text == "Stream & chat" and post.label.startswith("🔴 Почався стрім")
+    assert post.id == "abcdefghijk" and post.text == "Stream & chat" and post.label.startswith("Почався стрім")
     assert parse_live_page(page + '"isUpcoming":true', "k", {"name": "x"}) is None
     assert parse_live_page(page.replace('"isLive":true', ""), "k", {"name": "x"}) is None

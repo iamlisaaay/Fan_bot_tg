@@ -187,7 +187,7 @@ class Events:
                 items.append((day, birthday["title"]))
         items = sorted((i for i in items if i[0] >= today), key=lambda i: i[0])
 
-        lines = [f"<b>{escape(board_cfg.get('title', '📅 Найближчі дати'))}</b>", ""]
+        lines = [f"<b>{escape(board_cfg.get('title', 'Найближчі дати'))}</b>", ""]
         for day, title in items:
             lines.append(f"{escape(title)} – {countdown(day, today)} ({show_date(day, today)})")
         if not items:
@@ -251,7 +251,7 @@ class Events:
         return True
 
     def _day_posts(self, telegram: Telegram, today: date) -> None:
-        template = (self.cfg.get("board") or {}).get("day_post", "🎤 Сьогодні: {title}")
+        template = (self.cfg.get("board") or {}).get("day_post", "Сьогодні: {title}")
         for event in self.events:
             if event["date"] != today.isoformat() or f"post:{event['id']}" in self.state.data["done"]:
                 continue
@@ -278,7 +278,7 @@ class Events:
             day = next_birthday(birthday["date"], today)
             if day and (day - today).days == days_before and self._once(f"bd:{birthday['date']}:{day.year}"):
                 telegram.alert_admin(
-                    f"🎂 {countdown(day, today).capitalize()} ({day:%d.%m}) – {birthday['title']}. "
+                    f"{countdown(day, today).capitalize()} ({day:%d.%m}) – {birthday['title']}. "
                     "Час підготувати фото!"
                 )
         tomorrow = (today + timedelta(days=1)).isoformat()
@@ -298,7 +298,7 @@ HELP_EVENT = (
 )
 
 HELP = (
-    "📅 Дати\n"
+    "Дати\n"
     "/event 14.03.2027 Назва – додати подію (можна з фото афіші)\n"
     "/events – список подій з номерами\n"
     "/poster 3 + фото – додати афішу до події №3\n"

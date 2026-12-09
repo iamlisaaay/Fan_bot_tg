@@ -102,7 +102,7 @@ def parse_live_page(page: str, source_key: str, account: dict) -> Optional[Post]
         id=video_id,
         source_key=source_key,
         author=account["name"],
-        label="🔴 " + headline(account, "Почався стрім", "YouTube"),
+        label=headline(account, "Почався стрім", "YouTube"),
         url=f"https://www.youtube.com/watch?v={video_id}",
         text=html.unescape(title.group(1)) if title else "",
         media=[Media(kind="photo", url=f"https://i.ytimg.com/vi/{video_id}/maxresdefault_live.jpg",
