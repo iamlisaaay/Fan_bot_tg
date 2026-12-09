@@ -232,3 +232,9 @@ def test_state_survives_restart(tmp_path):
     first.set_board(9)
     again = Events(tmp_path / "events.json", CFG)
     assert again.events[0]["title"] == "Варшава" and again.state.data["board_id"] == 9
+
+
+def test_board_header(tmp_path):
+    cfg = {**CFG, "board": {"header": "<b>Важливі дати</b>\nВсе за київським часом"}}
+    board = Events(tmp_path / "e.json", cfg).board(date(2026, 12, 9))
+    assert board.startswith("<b>Важливі дати</b>\nВсе за київським часом\n\n<b>Дні народження</b>")

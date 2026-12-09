@@ -205,6 +205,8 @@ class Events:
             return f"{escape(title)} – {countdown(day, today)} ({show_date(day, today)})"
 
         sections = []
+        if board_cfg.get("header"):
+            sections.append([board_cfg["header"].strip()])  # HTML allowed
         horizon = today + timedelta(days=board_cfg.get("nearest_days", 7))
         nearest = sorted(
             [(date.fromisoformat(e["date"]), full_title(e)) for e in events] + birthdays,
