@@ -114,9 +114,49 @@
    "group": "My Funny Valentine 2027",
    "text": "Разом із dieS і 鯨骨生物群集",
    "poster": "AgACAgIAAxkBAAMQaxl86Y_1-LLzszE7V4mPM30Mu7MAAr8kaxudQtFIX4g20lpEOuIBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 34,
+   "date": "2027-03-29",
+   "title": "Токіо, Neo Tokyo Ikebukuro Tegatana",
+   "group": "Two-man show",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMSaxl9C2F07dH0IZFKAZqfI2ZKKwADwiRrG51C0Ug081ERG157ZQEAAwIAA3kAAz0E"
+  },
+  {
+   "id": 35,
+   "date": "2027-03-31",
+   "title": "Токіо, Shinjuku WildSide Tokyo",
+   "group": "Two-man show",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMSaxl9C2F07dH0IZFKAZqfI2ZKKwADwiRrG51C0Ug081ERG157ZQEAAwIAA3kAAz0E"
+  },
+  {
+   "id": 36,
+   "date": "2027-04-04",
+   "title": "Осака, Shinsaibashi CLAPPER",
+   "group": "Two-man show",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMSaxl9C2F07dH0IZFKAZqfI2ZKKwADwiRrG51C0Ug081ERG157ZQEAAwIAA3kAAz0E"
+  },
+  {
+   "id": 37,
+   "date": "2027-04-06",
+   "title": "Токіо, Ikebukuro BlackHole",
+   "group": "Two-man show",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMSaxl9C2F07dH0IZFKAZqfI2ZKKwADwiRrG51C0Ug081ERG157ZQEAAwIAA3kAAz0E"
+  },
+  {
+   "id": 38,
+   "date": "2027-04-10",
+   "title": "Корея, KT&G Sangsangmadang",
+   "group": "Two-man show",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMSaxl9C2F07dH0IZFKAZqfI2ZKKwADwiRrG51C0Ug081ERG157ZQEAAwIAA3kAAz0E"
   }
  ],
- "next_id": 34,
+ "next_id": 39,
  "board_id": 16,
  "done": []
 }
