@@ -57,7 +57,7 @@
   },
   {
    "id": 7,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
@@ -68,7 +68,7 @@
    "text": "Now there are only 8 shirts left in stock, if you want to get this one maybe now will be the last chance.\nGet yours NOW at madmansesprit.com\n-\nThanks for all the love and suggestions you sent ME.",
    "date": "2018-09-15",
    "author": "Madmans Esprit",
-   "platform": ""
+   "platform": "Instagram"
   }
  ],
  "next_id": 8,
