@@ -2,16 +2,7 @@
  "seen": {},
  "meta": {},
  "blocked_until": 0.0,
- "events": [
-  {
-   "id": 19,
-   "date": "2027-01-02",
-   "title": "Severance, сольний концерт у Сеулі, West Bridge Live Hall",
-   "group": "",
-   "text": "Розігрів – DEAD BOY. Початок о 18:00 KST",
-   "poster": "AgACAgIAAxkBAAMUaxl-m3otQRziBPDOmiWjGp2VKfcAAt0kaxudQtFIWwOtpK-HPmwBAAMCAAN5AAM9BA"
-  }
- ],
+ "events": [],
  "next_id": 20,
  "board_id": 16,
  "done": []
