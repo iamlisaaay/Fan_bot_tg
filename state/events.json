@@ -86,9 +86,16 @@
    "title": "Концерт у Бухаресті, Quantic",
    "text": "",
    "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 13,
+   "date": "2027-02-25",
+   "title": "My Funny Valentine 2027 у Токіо, Ikebukuro Tegatana",
+   "text": "Разом із dieS і 鯨骨生物群集",
+   "poster": "AgACAgIAAxkBAAMQaxl86Y_1-LLzszE7V4mPM30Mu7MAAr8kaxudQtFIX4g20lpEOuIBAAMCAAN5AAM9BA"
   }
  ],
- "next_id": 13,
+ "next_id": 14,
  "board_id": 16,
  "done": []
 }
