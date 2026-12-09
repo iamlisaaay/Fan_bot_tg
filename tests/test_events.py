@@ -112,10 +112,33 @@ def test_add_events_and_board(store):
     assert "№1" in reply and "№2" in reply
     assert store.events[0]["text"] == "Приходьте!"
     board = store.board(today)
-    assert board.splitlines()[0] == "<b>Дати</b>"
+    assert board.splitlines()[0] == "<b>Дні народження</b>"  # nothing within a week
     assert "Варшава – через 11 днів (20.12)" in board
     assert "ДН Сомюля – через 70 днів (17.02)" in board
-    assert board.index("Варшава") < board.index("Берлін") < board.index("Сомюля")
+    assert board.index("Сомюля") < board.index("<b>Концерти</b>") < board.index("Варшава") < board.index("Берлін")
+
+
+def test_board_sections_and_tours(store):
+    today = date(2026, 12, 9)
+    store.add("02.01.2027 Severance у Сеулі", "", today)
+    store.add("Європейський тур 2027\n25.01.2027 Гельсінкі\n27.01.2027 Лондон", "p", today)
+    store.add("11.12.2026 A\n12.12.2026 B\n13.12.2026 C\n14.12.2026 D\n30.12.2026 E", "", today)
+    assert store.find(2)["group"] == "Європейський тур 2027" and store.find(2)["poster"] == "p"
+    assert store.find(1)["group"] == ""
+
+    board = store.board(today)
+    nearest, birthdays, concerts = board.split("\n\n", 2)
+    assert nearest.splitlines() == [
+        "<b>Найближчим часом</b>", "A – через 2 дні (11.12)", "B – через 3 дні (12.12)", "C – через 4 дні (13.12)",
+    ]
+    assert birthdays.startswith("<b>Дні народження</b>")
+    lines = concerts.splitlines()
+    assert lines[0] == "<b>Концерти</b>"
+    assert lines.index("Severance у Сеулі – через 24 дні (02.01)") < lines.index("<i>Європейський тур 2027</i>")
+    assert lines[lines.index("<i>Європейський тур 2027</i>") + 1] == "Гельсінкі – через 47 днів (25.01)"
+    # Inside "nearest", a tour date carries its tour's name.
+    tour_week = store.board(date(2027, 1, 24)).split("\n\n")[0]
+    assert "Європейський тур 2027 – Гельсінкі – завтра (25.01)" in tour_week
 
 
 def test_poster_goes_to_every_event_of_the_message(store):

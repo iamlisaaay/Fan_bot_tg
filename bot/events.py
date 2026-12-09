@@ -76,6 +76,14 @@ def show_date(day: date, today: date) -> str:
     return f"{day:%d.%m}" if (day - today).days < 365 else f"{day:%d.%m.%Y}"
 
 
+def full_title(event: dict) -> str:
+    return f"{event['group']} – {event['title']}" if event.get("group") else event["title"]
+
+
+def bold(text: str) -> str:
+    return f"<b>{escape(text)}</b>"
+
+
 def message_id_from(text: str) -> Optional[int]:
     """Accepts "123" or a post link like https://t.me/channel/123."""
     match = re.fullmatch(r"(?:https?://)?(?:t\.me/\S+/)?(\d+)/?", text.strip())
@@ -107,8 +115,12 @@ class Events:
     # --- commands -------------------------------------------------------------------
 
     def add(self, body: str, poster: str, today: date) -> str:
-        """Each line starting with a date is an event; other lines are its day-post text."""
+        """Each line starting with a date is an event; other lines are its day-post text.
+
+        A line without a date before the first event names the group, e.g. a tour.
+        """
         added, problems = [], []
+        group = ""
         with self.lock:
             current = None
             for line in body.strip().split("\n"):
@@ -123,11 +135,13 @@ class Events:
                         current = None
                         continue
                     current = {"id": self.state.data["next_id"], "date": day.isoformat(),
-                               "title": rest.strip(), "text": "", "poster": ""}
+                               "title": rest.strip(), "group": group, "text": "", "poster": ""}
                     self.state.data["next_id"] += 1
                     added.append(current)
                 elif current is not None:
                     current["text"] = (current["text"] + "\n" + line).strip("\n")
+                elif line.strip() and not added and not group:
+                    group = line.strip()
                 elif line.strip():
                     problems.append(f"Рядок без дати пропущено: {line.strip()}")
             for event in added:  # a tour poster serves every date of the tour
@@ -172,27 +186,62 @@ class Events:
     def describe(event: dict, today: date) -> str:
         day = date.fromisoformat(event["date"])
         poster = " 🖼" if event.get("poster") else ""
-        return f"№{event['id']} {show_date(day, today)} {event['title']}{poster}"
+        return f"№{event['id']} {show_date(day, today)} {full_title(event)}{poster}"
 
     # --- the board ------------------------------------------------------------------
 
     def board(self, today: date) -> str:
+        """Three parts: the next few days, birthdays, then all concerts with tours grouped."""
         board_cfg = self.cfg.get("board") or {}
-        items = [(date.fromisoformat(e["date"]), e["title"]) for e in self.events]
+        events = [e for e in self.events if e["date"] >= today.isoformat()]
+        birthdays = []
         for birthday in self.cfg.get("birthdays") or []:
             day = next_birthday(birthday["date"], today)
             if day:
-                items.append((day, birthday["title"]))
-        items = sorted((i for i in items if i[0] >= today), key=lambda i: i[0])
+                birthdays.append((day, birthday["title"]))
+        birthdays.sort()
 
-        lines = [f"<b>{escape(board_cfg.get('title', 'Найближчі дати'))}</b>", ""]
-        for day, title in items:
-            lines.append(f"{escape(title)} – {countdown(day, today)} ({show_date(day, today)})")
-        if not items:
-            lines.append("Поки нічого не заплановано.")
+        def line(day: date, title: str) -> str:
+            return f"{escape(title)} – {countdown(day, today)} ({show_date(day, today)})"
+
+        sections = []
+        horizon = today + timedelta(days=board_cfg.get("nearest_days", 7))
+        nearest = sorted(
+            [(date.fromisoformat(e["date"]), full_title(e)) for e in events] + birthdays,
+            key=lambda item: item[0],
+        )
+        nearest = [i for i in nearest if i[0] <= horizon][: board_cfg.get("nearest_max", 3)]
+        if nearest:
+            sections.append([bold(board_cfg.get("nearest_title", "Найближчим часом"))]
+                            + [line(*i) for i in nearest])
+        if birthdays:
+            sections.append([bold(board_cfg.get("birthdays_title", "Дні народження"))]
+                            + [line(*i) for i in birthdays])
+
+        # A tour is one block under its name; a single concert is a block of its own.
+        blocks: dict[str, list[dict]] = {}
+        for event in events:
+            blocks.setdefault(event.get("group") or f"#{event['id']}", []).append(event)
+        concerts = [bold(board_cfg.get("concerts_title", "Концерти"))]
+        after_tour = False
+        for key, block in sorted(blocks.items(), key=lambda kv: kv[1][0]["date"]):
+            if key.startswith("#"):
+                if after_tour:
+                    concerts.append("")  # or it would read as the tour's last date
+                concerts.append(line(date.fromisoformat(block[0]["date"]), block[0]["title"]))
+                after_tour = False
+            else:
+                concerts += ["", f"<i>{escape(key)}</i>"]
+                concerts += [line(date.fromisoformat(e["date"]), e["title"]) for e in block]
+                after_tour = True
+        if events:
+            sections.append(concerts)
+
+        if not sections:
+            sections.append(["Поки нічого не заплановано."])
         if board_cfg.get("footer"):
-            lines += ["", board_cfg["footer"].strip()]  # HTML allowed, for links
-        return "\n".join(lines)
+            sections.append([board_cfg["footer"].strip()])  # HTML allowed, for links
+        return "\n\n".join("\n".join(section) for section in sections)
 
     def set_board(self, message_id: Optional[int]) -> None:
         with self.lock:
@@ -255,7 +304,7 @@ class Events:
                 continue
             if not event.get("poster") and not event.get("text"):
                 continue  # nothing to show; the admin was reminded yesterday
-            parts = [f"<b>{escape(template.format(title=event['title']))}</b>"]
+            parts = [f"<b>{escape(template.format(title=full_title(event)))}</b>"]
             if event.get("text"):
                 parts.append(escape(event["text"]))
             parts.append(escape(telegram.chat_id))
@@ -291,8 +340,8 @@ class Events:
 HELP_EVENT = (
     "Як додати подію:\n"
     "/event 14.03.2027 Концерт у Варшаві\n"
-    "Можна прикріпити фото афіші до цього ж повідомлення. Рядки під першим – текст поста в день події.\n\n"
-    "Кілька подій одразу (тур): кожна з нового рядка, кожна починається з дати."
+    "Можна прикріпити фото афіші до цього ж повідомлення. Рядки під подією – текст поста в день події.\n\n"
+    "Тур: перший рядок – назва туру, далі кожен концерт з нового рядка, кожен починається з дати."
 )
 
 HELP = (
