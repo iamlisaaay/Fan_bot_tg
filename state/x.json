@@ -62,7 +62,8 @@
    "2120928102876594455",
    "2121256354903994401"
   ],
-  "x:Mme_staff": []
+  "x:Mme_staff": [],
+  "x:killingdazemgmt": []
  },
  "meta": {
   "x_id:MadmansEsprit": "998524306870026241",
@@ -78,7 +79,9 @@
   "x_id:somyulofficial": "1882693692370337793",
   "x_start:somyulofficial": "2026-11-02T18:22:53Z",
   "x_id:Mme_staff": "1996612127592001536",
-  "x_start:Mme_staff": "2026-11-02T18:22:53Z"
+  "x_start:Mme_staff": "2026-11-02T18:22:53Z",
+  "x_id:killingdazemgmt": "1853692759250706432",
+  "x_start:killingdazemgmt": "2026-12-09T16:06:03Z"
  },
  "blocked_until": 0.0
 }
