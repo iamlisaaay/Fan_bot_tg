@@ -10,9 +10,105 @@
    "group": "Severance",
    "text": "",
    "poster": "AgACAgIAAxkBAAMUaxl-m3otQRziBPDOmiWjGp2VKfcAAt0kaxudQtFIWwOtpK-HPmwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 21,
+   "date": "2027-01-25",
+   "title": "Гельсінкі, Korjaamo",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 22,
+   "date": "2027-01-27",
+   "title": "Лондон, The Garage",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 23,
+   "date": "2027-01-28",
+   "title": "Манчестер, Rebellion",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 24,
+   "date": "2027-01-30",
+   "title": "Париж, Backstage by the Mill",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 25,
+   "date": "2027-01-31",
+   "title": "Утрехт, De Helling",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 26,
+   "date": "2027-02-02",
+   "title": "Кельн, Club Volta",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 27,
+   "date": "2027-02-03",
+   "title": "Гамбург, Bahnhof Pauli",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 28,
+   "date": "2027-02-05",
+   "title": "Краків, Hype Park",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 29,
+   "date": "2027-02-07",
+   "title": "Варшава, Progresja",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 30,
+   "date": "2027-02-10",
+   "title": "Будапешт, Analog Music Hall",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 31,
+   "date": "2027-02-12",
+   "title": "Софія, Club Stroeja",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
+  },
+  {
+   "id": 32,
+   "date": "2027-02-14",
+   "title": "Бухарест, Quantic",
+   "group": "Європейський тур 2027",
+   "text": "",
+   "poster": "AgACAgIAAxkBAAMOaxl8mLE1bk_e6RyLsCNSbC-99rcAAr4kaxudQtFIHZHpsmrCPjwBAAMCAAN5AAM9BA"
   }
  ],
- "next_id": 21,
+ "next_id": 33,
  "board_id": 16,
  "done": []
 }
