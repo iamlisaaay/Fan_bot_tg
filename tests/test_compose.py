@@ -191,3 +191,33 @@ def test_bad_update_does_not_block_the_others(bot):
     assert run_once(bot.telegram, bot) == 1
     assert any(d.get("text") == "Привіт\n\n@c" for d in bot.telegram.named("sendMessage"))
     assert bot.telegram.pending_updates == []
+
+
+def test_event_command_with_photo(tmp_path, monkeypatch):
+    from bot.events import Events
+    monkeypatch.setattr(compose, "translate", lambda text, cfg: Translation())
+    events = Events(tmp_path / "events.json", CFG)
+    bot = Composer(FakeTelegram(), CFG, str(ADMIN), events)
+    bot.handle(msg(photo=[{"file_id": "small"}, {"file_id": "big"}], caption="/event 20.12.2030 Варшава"))
+    assert events.events[0]["poster"] == "big"
+    assert "Додала" in bot.telegram.named("sendMessage")[-1]["text"]
+    assert bot.telegram.named("sendPhoto") == []  # not turned into a draft
+
+
+def test_album_with_command_is_not_a_draft(tmp_path, monkeypatch):
+    from bot.events import Events
+    monkeypatch.setattr(compose, "translate", lambda text, cfg: Translation())
+    bot = Composer(FakeTelegram(), CFG, str(ADMIN), Events(tmp_path / "e.json", CFG))
+    bot.handle(msg(1, photo=[{"file_id": "a"}], media_group_id="g", caption="/poster 1"))
+    bot.handle(msg(2, photo=[{"file_id": "b"}], media_group_id="g"))
+    bot.flush_albums()
+    assert bot.telegram.named("sendMediaGroup") == []
+
+
+def test_draft_gets_hashtags_and_kyiv_time(monkeypatch):
+    monkeypatch.setattr(compose, "translate", lambda text, cfg: Translation())
+    cfg = {**CFG, "accounts": [{"name": "Kyuho", "tag": "Kyuho", "aliases": ["Кюхо"]}]}
+    bot = Composer(FakeTelegram(), cfg, str(ADMIN))
+    bot.handle(msg(text="Кюхо live at 8PM KST"))
+    text = bot.telegram.named("sendMessage")[0]["text"]
+    assert "#Kyuho" in text and "за Києвом" in text

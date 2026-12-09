@@ -8,6 +8,7 @@ Layout:
     🇺🇦 Переклад:       (bold)
     | translation      (a quote block, so it stands apart from the original)
 
+    #Kyuho #Juho (hashtags)
     Дивитись (link to the source)
     @channel
 """
@@ -65,11 +66,13 @@ def render(post: Post, tr: Translation, channel: dict, has_media: bool) -> Rende
     handle = channel["chat_id"]
     # Hand-written posts may have neither a headline nor a source link.
     header = f"<b>{escape(post.label, quote=False)}</b>" if post.label else ""
+    tags = " ".join(f"#{tag}" for tag in post.tags)
+    tag_line = f"{tags}\n" if tags else ""
     link = f'<a href="{escape(post.url)}">Дивитись</a>\n' if post.url else ""
-    footer = f"{link}{escape(handle, quote=False)}"
+    footer = f"{escape(tag_line, quote=False)}{link}{escape(handle, quote=False)}"
 
     # Visible length of what surrounds the body, plus the blank lines around it.
-    frame = len(post.label) + len("Дивитись\n") + len(handle) + 4
+    frame = len(post.label) + len(tag_line) + len("Дивитись\n") + len(handle) + 4
 
     def join(body: str) -> str:
         return "\n\n".join(part for part in (header, body, footer) if part)

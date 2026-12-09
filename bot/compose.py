@@ -14,7 +14,9 @@ import sys
 
 from dotenv import load_dotenv
 
+from . import events as dates
 from .__main__ import ROOT, load_config
+from .enrich import kyiv_time, tags_for
 from .formatting import render
 from .models import Post
 from .telegram import Telegram, TelegramError
@@ -56,8 +58,10 @@ def decode_ids(data: str) -> list[int]:
 
 
 class Composer:
-    def __init__(self, telegram: Telegram, cfg: dict, admin_id: str):
+    def __init__(self, telegram: Telegram, cfg: dict, admin_id: str, events: "dates.Events | None" = None):
         self.telegram = telegram
+        self.events = events
+        self.command_albums: set[str] = set()  # albums whose caption was a command
         self.cfg = cfg
         self.admin_id = str(admin_id)
         self.albums: dict[str, list[dict]] = {}
@@ -73,13 +77,27 @@ class Composer:
         # Anyone can find the bot; only the owner may post through it.
         if str(message.get("from", {}).get("id")) != self.admin_id:
             return
-        if message.get("text", "").startswith("/"):
-            self._say(HELP)
-        elif message.get("media_group_id"):
+        text = message.get("text") or message.get("caption") or ""
+        group = message.get("media_group_id")
+        if group in self.command_albums:
+            return  # the other photos of an album sent with a command
+        if text.startswith("/"):
+            if group:
+                self.command_albums.add(group)
+            self._command(text, extract_media(message))
+        elif group:
             # Telegram delivers an album as separate messages; collect them first.
             self.albums.setdefault(message["media_group_id"], []).append(message)
         else:
             self._make_draft([message])
+
+    def _command(self, text: str, media: list[tuple[str, str]]) -> None:
+        reply = None
+        if self.events:
+            photo = next((file_id for kind, file_id in media if kind in ("photo", "document")), "")
+            reply = dates.handle_command(self.events, self.telegram, text, photo)
+        extra = "\n\n" + dates.HELP if self.events else ""
+        self._say(reply or HELP + extra)
 
     def flush_albums(self) -> None:
         albums, self.albums = self.albums, {}
@@ -96,6 +114,9 @@ class Composer:
         text, link = split_source_link(raw) if raw else ("", "")
         post = Post(id=str(messages[0]["message_id"]), source_key="manual", author="", label="", url=link, text=text)
         translation = translate(text, self.cfg.get("translation", {}))
+        post.tags = tags_for(self.cfg, text)
+        post.text = kyiv_time(post.text)
+        translation.text = kyiv_time(translation.text)
         rendered = render(post, translation, self.cfg["channel"], has_media=bool(media))
         try:
             ids = self.telegram.send_by_file_id(self.admin_id, media, rendered)

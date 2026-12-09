@@ -1,0 +1,350 @@
+"""Upcoming dates: a pinned board in the channel, a post on the day, reminders for the admin.
+
+- Concerts and other events are added through the bot (/event), so they live in
+  state/events.json, which the server keeps on GitHub like the other state files.
+- Birthdays come from config.yaml and repeat every year.
+- The board is one existing channel message that the bot keeps editing, so the
+  countdowns stay current without new posts.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import threading
+from datetime import date, datetime, timedelta
+from html import escape
+from pathlib import Path
+from typing import Optional
+from zoneinfo import ZoneInfo
+
+from .state import State
+from .telegram import Telegram, TelegramError
+
+log = logging.getLogger(__name__)
+KYIV = ZoneInfo("Europe/Kyiv")
+POST_HOUR = 10  # posts and reminders go out from this hour, Kyiv time
+DATE = re.compile(r"(\d{1,2})\.(\d{1,2})(?:\.(\d{2}|\d{4}))?")
+
+
+def plural(n: int, one: str, few: str, many: str) -> str:
+    if n % 10 == 1 and n % 100 != 11:
+        return one
+    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+        return few
+    return many
+
+
+def countdown(day: date, today: date) -> str:
+    days = (day - today).days
+    if days == 0:
+        return "сьогодні"
+    if days == 1:
+        return "завтра"
+    return f"через {days} {plural(days, 'день', 'дні', 'днів')}"
+
+
+def parse_date(text: str, today: date) -> Optional[date]:
+    """"14.03.2027", "14.03.27" or "14.03" (the next such day from today)."""
+    match = DATE.fullmatch(text.strip())
+    if not match:
+        return None
+    day, month, year = int(match.group(1)), int(match.group(2)), match.group(3)
+    try:
+        if year:
+            return date(int(year) + (2000 if len(year) == 2 else 0), month, day)
+        found = date(today.year, month, day)
+        return found if found >= today else date(today.year + 1, month, day)
+    except ValueError:
+        return None
+
+
+def next_birthday(day_month: str, today: date) -> Optional[date]:
+    day, month = (int(x) for x in day_month.split("."))
+    for year in (today.year, today.year + 1):
+        try:
+            found = date(year, month, day)
+        except ValueError:  # 29.02 in a non-leap year
+            found = date(year, 3, 1)
+        if found >= today:
+            return found
+    return None
+
+
+def show_date(day: date, today: date) -> str:
+    # Within a year the day and month are unambiguous; the year would only add noise.
+    return f"{day:%d.%m}" if (day - today).days < 365 else f"{day:%d.%m.%Y}"
+
+
+def message_id_from(text: str) -> Optional[int]:
+    """Accepts "123" or a post link like https://t.me/channel/123."""
+    match = re.fullmatch(r"(?:https?://)?(?:t\.me/\S+/)?(\d+)/?", text.strip())
+    return int(match.group(1)) if match else None
+
+
+class Events:
+    """Shared by the polling thread (commands) and the monitor thread (board, posts)."""
+
+    def __init__(self, path: Path, cfg: dict):
+        self.cfg = cfg
+        self.state = State(path)
+        self.lock = threading.RLock()
+        self.board_text = ""  # what the board shows now; kept in memory only
+        data = self.state.data
+        data.setdefault("events", [])
+        data.setdefault("next_id", 1)
+        data.setdefault("board_id", (cfg.get("board") or {}).get("message_id"))
+        data.setdefault("done", [])  # reminders and day posts already sent
+
+    @property
+    def events(self) -> list[dict]:
+        return self.state.data["events"]
+
+    def _save(self) -> None:
+        self.state.data["done"] = self.state.data["done"][-200:]
+        self.state.save()
+
+    # --- commands -------------------------------------------------------------------
+
+    def add(self, body: str, poster: str, today: date) -> str:
+        """Each line starting with a date is an event; other lines are its day-post text."""
+        added, problems = [], []
+        with self.lock:
+            current = None
+            for line in body.strip().split("\n"):
+                first, _, rest = line.strip().partition(" ")
+                day = parse_date(first, today) if DATE.fullmatch(first) else None
+                if DATE.fullmatch(first) and day is None:
+                    problems.append(f"Не розумію дату: {first}")
+                    current = None
+                elif day:
+                    if not rest.strip():
+                        problems.append(f"Немає назви для {first}")
+                        current = None
+                        continue
+                    current = {"id": self.state.data["next_id"], "date": day.isoformat(),
+                               "title": rest.strip(), "text": "", "poster": ""}
+                    self.state.data["next_id"] += 1
+                    added.append(current)
+                elif current is not None:
+                    current["text"] = (current["text"] + "\n" + line).strip("\n")
+                elif line.strip():
+                    problems.append(f"Рядок без дати пропущено: {line.strip()}")
+            if poster and len(added) == 1:
+                added[0]["poster"] = poster
+            elif poster and len(added) > 1:
+                problems.append("Афішу не прикріпила: подій кілька. Додай її командою /poster номер.")
+            self.events.extend(added)
+            self.events.sort(key=lambda e: e["date"])
+            if added:
+                self._save()
+        lines = [f"Додала: {self.describe(e, today)}" for e in added]
+        if not added and not problems:
+            problems.append(HELP_EVENT)
+        return "\n".join(lines + problems)
+
+    def set_poster(self, event_id: int, poster: str, today: date) -> str:
+        with self.lock:
+            event = self.find(event_id)
+            if not event:
+                return f"Події №{event_id} немає. Список: /events"
+            event["poster"] = poster
+            self._save()
+            return f"Афішу додала: {self.describe(event, today)}"
+
+    def delete(self, event_id: int, today: date) -> str:
+        with self.lock:
+            event = self.find(event_id)
+            if not event:
+                return f"Події №{event_id} немає. Список: /events"
+            self.events.remove(event)
+            self._save()
+            return f"Видалила: {self.describe(event, today)}"
+
+    def listing(self, today: date) -> str:
+        with self.lock:
+            if not self.events:
+                return "Подій поки немає. Додай: /event 14.03.2027 Концерт у Варшаві"
+            return "\n".join(self.describe(e, today) for e in self.events)
+
+    def find(self, event_id: int) -> Optional[dict]:
+        return next((e for e in self.events if e["id"] == event_id), None)
+
+    @staticmethod
+    def describe(event: dict, today: date) -> str:
+        day = date.fromisoformat(event["date"])
+        poster = " 🖼" if event.get("poster") else ""
+        return f"№{event['id']} {show_date(day, today)} {event['title']}{poster}"
+
+    # --- the board ------------------------------------------------------------------
+
+    def board(self, today: date) -> str:
+        board_cfg = self.cfg.get("board") or {}
+        items = [(date.fromisoformat(e["date"]), e["title"]) for e in self.events]
+        for birthday in self.cfg.get("birthdays") or []:
+            day = next_birthday(birthday["date"], today)
+            if day:
+                items.append((day, birthday["title"]))
+        items = sorted((i for i in items if i[0] >= today), key=lambda i: i[0])
+
+        lines = [f"<b>{escape(board_cfg.get('title', '📅 Найближчі дати'))}</b>", ""]
+        for day, title in items:
+            lines.append(f"{escape(title)} – {countdown(day, today)} ({show_date(day, today)})")
+        if not items:
+            lines.append("Поки нічого не заплановано.")
+        if board_cfg.get("footer"):
+            lines += ["", board_cfg["footer"].strip()]  # HTML allowed, for links
+        return "\n".join(lines)
+
+    def set_board(self, message_id: Optional[int]) -> None:
+        with self.lock:
+            self.state.data["board_id"] = message_id
+            self.board_text = ""
+            self._save()
+
+    def update_board(self, telegram: Telegram, today: date) -> Optional[str]:
+        """Edits the board if its text changed. Returns an error text, or None."""
+        with self.lock:
+            board_id = self.state.data.get("board_id")
+            text = self.board(today)
+            if not board_id or text == self.board_text:
+                return None
+            try:
+                telegram._call("editMessageText", {
+                    "chat_id": telegram.chat_id,
+                    "message_id": board_id,
+                    "text": text,
+                    "parse_mode": "HTML",
+                    "link_preview_options": json.dumps({"is_disabled": True}),
+                })
+            except TelegramError as exc:
+                if "not modified" not in str(exc):
+                    return str(exc)
+            self.board_text = text
+            return None
+
+    # --- the daily round ------------------------------------------------------------
+
+    def tick(self, telegram: Telegram, now: Optional[datetime] = None) -> None:
+        now = (now or datetime.now(KYIV)).astimezone(KYIV)
+        today = now.date()
+        error = self.update_board(telegram, today)
+        if error and error != getattr(self, "_last_error", None):
+            telegram.alert_admin(f"⚠️ Не вдалось оновити дошку: {error}")
+        self._last_error = error
+        if now.hour < POST_HOUR:
+            return
+        with self.lock:
+            self._day_posts(telegram, today)
+            self._reminders(telegram, today)
+            kept = [e for e in self.events if e["date"] >= today.isoformat()]
+            if len(kept) != len(self.events):
+                self.state.data["events"] = kept
+                self._save()
+
+    def _once(self, key: str) -> bool:
+        """True the first time a key is seen; remembers it."""
+        if key in self.state.data["done"]:
+            return False
+        self.state.data["done"].append(key)
+        self._save()
+        return True
+
+    def _day_posts(self, telegram: Telegram, today: date) -> None:
+        template = (self.cfg.get("board") or {}).get("day_post", "🎤 Сьогодні: {title}")
+        for event in self.events:
+            if event["date"] != today.isoformat() or f"post:{event['id']}" in self.state.data["done"]:
+                continue
+            if not event.get("poster") and not event.get("text"):
+                continue  # nothing to show; the admin was reminded yesterday
+            parts = [f"<b>{escape(template.format(title=event['title']))}</b>"]
+            if event.get("text"):
+                parts.append(escape(event["text"]))
+            parts.append(escape(telegram.chat_id))
+            caption = "\n\n".join(parts)
+            try:
+                if event.get("poster"):
+                    telegram._call("sendPhoto", {"chat_id": telegram.chat_id, "photo": event["poster"],
+                                                 "caption": caption, "parse_mode": "HTML"})
+                else:
+                    telegram._send_text(caption)
+            except TelegramError as exc:
+                telegram.alert_admin(f"⚠️ Не вдалось опублікувати пост про «{event['title']}»: {exc}")
+            self._once(f"post:{event['id']}")
+
+    def _reminders(self, telegram: Telegram, today: date) -> None:
+        days_before = (self.cfg.get("board") or {}).get("birthday_reminder_days", 2)
+        for birthday in self.cfg.get("birthdays") or []:
+            day = next_birthday(birthday["date"], today)
+            if day and (day - today).days == days_before and self._once(f"bd:{birthday['date']}:{day.year}"):
+                telegram.alert_admin(
+                    f"🎂 {countdown(day, today).capitalize()} ({day:%d.%m}) – {birthday['title']}. "
+                    "Час підготувати фото!"
+                )
+        tomorrow = (today + timedelta(days=1)).isoformat()
+        for event in self.events:
+            if event["date"] == tomorrow and not event.get("poster") and self._once(f"poster:{event['id']}"):
+                telegram.alert_admin(
+                    f"Завтра {event['title']}, а афіші немає, тож поста в день події не буде.\n"
+                    f"Щоб був: надішли фото з підписом /poster {event['id']}"
+                )
+
+
+HELP_EVENT = (
+    "Як додати подію:\n"
+    "/event 14.03.2027 Концерт у Варшаві\n"
+    "Можна прикріпити фото афіші до цього ж повідомлення. Рядки під першим – текст поста в день події.\n\n"
+    "Кілька подій одразу (тур): кожна з нового рядка, кожна починається з дати."
+)
+
+HELP = (
+    "📅 Дати\n"
+    "/event 14.03.2027 Назва – додати подію (можна з фото афіші)\n"
+    "/events – список подій з номерами\n"
+    "/poster 3 + фото – додати афішу до події №3\n"
+    "/del 3 – видалити подію №3\n"
+    "/board – оновити дошку зараз\n"
+    "/board https://t.me/канал/123 – який пост каналу вважати дошкою"
+)
+
+
+def handle_command(events: Events, telegram: Telegram, text: str, photo: str) -> Optional[str]:
+    """Returns the reply, or None when the text isn't an events command."""
+    command, _, args = text.strip().partition(" ")
+    if "\n" in command:
+        command, _, rest = command.partition("\n")
+        args = rest + (" " + args if args else "")
+    command = command.split("@")[0].lower()
+    today = datetime.now(KYIV).date()
+
+    if command == "/event":
+        reply = events.add(args, photo, today)
+    elif command == "/events":
+        return events.listing(today)
+    elif command in ("/poster", "/del"):
+        number = args.strip().lstrip("№#")
+        if not number.isdigit():
+            return f"Напиши номер події, наприклад {command} 3. Список: /events"
+        if command == "/poster":
+            if not photo:
+                return "Надішли фото афіші з підписом /poster номер"
+            reply = events.set_poster(int(number), photo, today)
+        else:
+            reply = events.delete(int(number), today)
+    elif command == "/board":
+        if args.strip():
+            message_id = message_id_from(args)
+            if not message_id:
+                return "Надішли посилання на пост каналу: /board https://t.me/канал/123"
+            events.set_board(message_id)
+        error = events.update_board(telegram, today)
+        if error:
+            return f"Не вдалось оновити дошку: {error}"
+        board_id = events.state.data.get("board_id")
+        return f"Дошка оновлена (пост {board_id})." if board_id else (
+            "Дошку ще не вибрано: /board https://t.me/канал/123")
+    else:
+        return None
+
+    error = events.update_board(telegram, today)
+    return reply + (f"\n⚠️ Дошку не оновила: {error}" if error else "")

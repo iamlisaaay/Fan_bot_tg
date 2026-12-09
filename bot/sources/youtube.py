@@ -6,8 +6,10 @@ from datacenter IPs such as GitHub Actions.
 """
 from __future__ import annotations
 
+import html
 import logging
 import re
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
@@ -87,6 +89,38 @@ def parse_feed(xml: str, source_key: str, account: dict, download_shorts: bool) 
     return posts
 
 
+def parse_live_page(page: str, source_key: str, account: dict) -> Optional[Post]:
+    """The channel's /live page shows the current stream; otherwise it shows something else."""
+    if '"isLive":true' not in page or '"isUpcoming":true' in page:
+        return None
+    match = re.search(r'rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"', page)
+    if not match:
+        return None
+    video_id = match.group(1)
+    title = re.search(r'<meta name="title" content="([^"]*)"', page)
+    return Post(
+        id=video_id,
+        source_key=source_key,
+        author=account["name"],
+        label="🔴 " + headline(account, "Почався стрім", "YouTube"),
+        url=f"https://www.youtube.com/watch?v={video_id}",
+        text=html.unescape(title.group(1)) if title else "",
+        media=[Media(kind="photo", url=f"https://i.ytimg.com/vi/{video_id}/maxresdefault_live.jpg",
+                     thumbnail=f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg")],
+        timestamp=time.time(),
+    )
+
+
+def check_live(channel_id: str, source_key: str, account: dict) -> Optional[Post]:
+    try:
+        response = requests.get(f"https://www.youtube.com/channel/{channel_id}/live", headers=HEADERS, timeout=30)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        log.info("Could not check for a live stream: %s", exc)  # the videos still get checked
+        return None
+    return parse_live_page(response.text, source_key, account)
+
+
 class YouTubeSource:
     name = "youtube"
 
@@ -100,4 +134,9 @@ class YouTubeSource:
         channel_id = resolve_channel_id(account["youtube"], meta)
         response = requests.get(FEED, params={"channel_id": channel_id}, headers=HEADERS, timeout=30)
         response.raise_for_status()
-        return parse_feed(response.text, key, account, self.download_shorts)
+        posts = parse_feed(response.text, key, account, self.download_shorts)
+        live = check_live(channel_id, key, account)
+        if live:
+            # A stream also shows up in the feed: post it once, as a stream.
+            posts = [p for p in posts if p.id != live.id] + [live]
+        return posts

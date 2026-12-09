@@ -483,3 +483,36 @@ def test_dry_run_writes_nothing(harness, capsys):
     assert app.run_platform("fake", harness.cfg, None, harness.args) == 0
     assert "===== a" in capsys.readouterr().out
     assert not (harness.tmp / "state" / "fake.json").exists()
+
+
+def test_only_mentions_account_skips_unrelated_posts(monkeypatch, tmp_path):
+    import argparse
+    from bot import __main__ as main_mod
+    from bot.models import Post
+    from bot.state import State
+
+    sent = []
+    monkeypatch.setattr(main_mod, "publish", lambda post, cfg, tg: sent.append(post.id))
+    cfg = {"accounts": [{"name": "Somyul", "tag": "Somyul"}]}
+    account = {"name": "KD", "x": "kd", "only_mentions": True}
+
+    class Source:
+        def fetch(self, key, account, seen, meta):
+            return [Post("1", key, "KD", "l", "u", "Somyul birthday", timestamp=1),
+                    Post("2", key, "KD", "l", "u", "Other band", timestamp=2)]
+
+    state = State(tmp_path / "x.json")
+    state.mark_seen("x:kd", ["0"])
+    args = argparse.Namespace(send_latest=0, dry_run=False, backfill_days=0)
+    main_mod.process_feed("x:kd", account, Source(), state, cfg, None, args)
+    assert sent == ["1"]
+    assert set(state.seen("x:kd")) == {"0", "1", "2"}
+
+
+def test_live_page_parsing():
+    from bot.sources.youtube import parse_live_page
+    page = '<link rel="canonical" href="https://www.youtube.com/watch?v=abcdefghijk"><meta name="title" content="Stream &amp; chat">"isLive":true'
+    post = parse_live_page(page, "youtube:@x", {"name": "Madmans Esprit"})
+    assert post.id == "abcdefghijk" and post.text == "Stream & chat" and post.label.startswith("🔴 Почався стрім")
+    assert parse_live_page(page + '"isUpcoming":true', "k", {"name": "x"}) is None
+    assert parse_live_page(page.replace('"isLive":true', ""), "k", {"name": "x"}) is None

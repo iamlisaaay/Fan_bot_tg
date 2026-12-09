@@ -28,6 +28,7 @@ class Post:
     text: str = ""
     media: list[Media] = field(default_factory=list)
     timestamp: float = 0.0  # used to publish in chronological order
+    tags: list[str] = field(default_factory=list)  # hashtags without "#"
 
 
 def headline(account: dict, noun: str, platform: str) -> str:

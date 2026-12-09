@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 from dotenv import load_dotenv
 
+from .enrich import kyiv_time, mentions_anyone, tags_for
 from .formatting import render
 from .models import FatalConfigError, Post, SourceBlocked
 from .state import State
@@ -51,6 +52,9 @@ def load_config(path: Path) -> dict:
 
 def publish(post: Post, cfg: dict, telegram: Telegram | None) -> None:
     translation = translate(post.text, cfg.get("translation", {}))
+    post.tags = tags_for(cfg, post.text, post.author)
+    post.text = kyiv_time(post.text)
+    translation.text = kyiv_time(translation.text)
     rendered = render(post, translation, cfg["channel"], has_media=bool(post.media))
     if telegram is None:
         media = ", ".join(m.kind for m in post.media) or "no media"
@@ -83,6 +87,13 @@ def process_feed(key, account, source, state, cfg, telegram, args) -> None:
         return
 
     new = [p for p in posts if p.id not in state.seen(key)]
+    if account.get("only_mentions"):
+        # e.g. the management: only its posts about the band, the rest just count as seen.
+        skipped = [p.id for p in new if not mentions_anyone(cfg, p.text, account["name"])]
+        if skipped:
+            state.mark_seen(key, skipped)
+            state.save()
+        new = [p for p in new if p.id not in skipped]
     log.info("%s: %d new", key, len(new))
     for post in new:
         publish(post, cfg, telegram)
