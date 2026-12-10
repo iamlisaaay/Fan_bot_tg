@@ -4,15 +4,6 @@
  "blocked_until": 0.0,
  "queue": [
   {
-   "id": 2,
-   "ready": true,
-   "kind": "youtube",
-   "video": "rE4d3Ty_WqI",
-   "text": "죽었으면 / Bitter Single Teaser",
-   "author": "Madmans Esprit",
-   "platform": "YouTube"
-  },
-  {
    "id": 3,
    "ready": true,
    "kind": "youtube",
@@ -83,10 +74,11 @@
    "text": "(repost from @kyuhoofficial)\n\nHow to support Madmans Esprit (ME)\n\n1. if you don't have enough money\n-Play, comment, share and like my contents. Continuously. So people can know the existence of ME and I can get attention from more people.\n-Talk about ME on your group, forum, at the party, anywhere. Reaching out to people who don't know ME yet is very important.\n-Tell the media and organizers you know to feature ME.\n-Tell your friends, family and enemies to support ME.\n2. if you have enough money\n-Support ME on Patreon page monthly. Even a small amount can be very helpful. (+ you can access to additional contents)\n-Buy Madmans Esprit's Albums, Merch on Bandcamp. And be excited for the future merch.\n\nThank you very much to everyone for the support. I appreciate it sincerely.",
    "date": "2018-08-06",
    "author": "Madmans Esprit",
-   "platform": "Instagram"
+   "platform": "Instagram",
+   "translation": "(перепост від @kyuhoofficial)\n\nЯк підтримати Madmans Esprit (ME)\n\n1. Якщо у вас недостатньо грошей\n- Дивіться, коментуйте, діліться та ставте лайки моїм публікаціям. Постійно. Щоб люди дізналися про існування ME, і я міг привернути увагу більшої кількості людей.\n- Розповідайте про ME у своїх групах, на форумах, на вечірках — де завгодно. Дуже важливо донести інформацію до тих, хто ще не знає про ME.\n- Попросіть ЗМІ та організаторів, яких ви знаєте, приділити увагу ME.\n- Попросіть своїх друзів, родичів і навіть ворогів підтримати ME.\n2. Якщо у вас є достатньо грошей\n- Щомісяця підтримуйте МЕНЕ на сторінці Patreon. Навіть невелика сума може бути дуже корисною. (+ ви отримаєте доступ до додаткового контенту)\n- Купуйте альбоми та мерч Madmans Esprit на Bandcamp. І з нетерпінням чекайте на майбутні новинки.\n\nЩиро дякую всім за підтримку. Я це щиро ціную."
   }
  ],
  "next_id": 9,
- "last_day": "2026-12-09",
+ "last_day": "2026-12-10",
  "empty_noted": false
 }
