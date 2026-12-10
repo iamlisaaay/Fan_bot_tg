@@ -120,7 +120,7 @@ def test_cancel_button(bot):
 
 def test_one_post_a_day_at_the_hour(bot):
     tg, arc = bot.telegram, bot.archive
-    bot.handle(msg(text="/archive https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB"))
+    bot.handle(msg(text="/archive https://youtu.be/AAAAAAAAAAA\nhttps://youtu.be/BBBBBBBBBBB"))
     arc.tick(tg, at(18))
     assert tg.posts == []
     arc.tick(tg, at(19))
@@ -149,7 +149,7 @@ def test_unfinished_manual_post_waits(bot):
 
 
 def test_queue_and_unqueue(bot):
-    bot.handle(msg(text="/archive https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB"))
+    bot.handle(msg(text="/archive https://youtu.be/AAAAAAAAAAA\nhttps://youtu.be/BBBBBBBBBBB"))
     bot.handle(msg(text="/queue"))
     assert "№1" in bot.telegram.admin_texts()[-1] and "№2" in bot.telegram.admin_texts()[-1]
     bot.handle(msg(text="/unqueue 1"))
@@ -200,3 +200,18 @@ def test_manual_date_and_date_command(bot):
     assert "повністю" in bot.telegram.admin_texts()[-1]
     post, _ = bot.archive.build({**item, "author": "Kyuho", "platform": "Instagram"})
     assert post.subtitle == "14 березня 2019"
+
+
+def test_links_on_one_line_are_one_post(bot):
+    archive, tg = bot.archive, bot.telegram
+    bot.handle(msg(text="/archive https://youtu.be/AAAAAAAAAAA https://youtu.be/BBBBBBBBBBB\nhttps://youtu.be/CCCCCCCCCCC"))
+    assert [archive_mod.videos_of(i) for i in archive.queue] == [["AAAAAAAAAAA", "BBBBBBBBBBB"], ["CCCCCCCCCCC"]]
+    assert "2 відео одним постом" in tg.admin_texts()[-1]
+    assert "Вже в черзі" in archive.add_links("https://youtu.be/BBBBBBBBBBB")
+
+    archive.tick(tg, at(19))
+    rendered, media = tg.posts[0]
+    assert ["AAAAAAAAAAA" in media[0].url, "BBBBBBBBBBB" in media[1].url, len(media)] == [True, True, 2]
+    assert "Архівні відео на акаунті" in rendered.caption
+    assert "1. Video AAAAAAAAAAA\n2. Video BBBBBBBBBBB" in rendered.caption
+    assert 'watch?v=AAAAAAAAAAA">відео 1</a> · <a href="https://www.youtube.com/watch?v=BBBBBBBBBBB">відео 2</a>' in rendered.caption

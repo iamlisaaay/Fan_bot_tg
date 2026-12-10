@@ -23,7 +23,7 @@ from .enrich import kyiv_time, tags_for
 from .formatting import render
 from .models import Media, Post, headline
 from .state import State
-from .telegram import Telegram, TelegramError
+from .telegram import ALBUM_SIZE, Telegram, TelegramError
 from .translate import Translation, translate
 
 log = logging.getLogger(__name__)
@@ -33,7 +33,8 @@ PLATFORMS = {"ig": "Instagram", "x": "X", "yt": "YouTube", "tt": "TikTok", "othe
 
 HELP = (
     "Архів (один пост щодня о {hour}:00)\n"
-    "/archive + посилання на YouTube, кожне з нового рядка – додати відео\n"
+    "/archive + посилання на YouTube, кожне з нового рядка – додати відео "
+    "(кілька посилань в одному рядку вийдуть одним постом)\n"
     "/archive 14.03.2019 як підпис до фото/відео/альбому – додати свій пост (дата необов'язкова); "
     "під командою – текст оригіналу. "
     "Далі я спитаю кнопками, хто й де це опублікував\n"
@@ -46,6 +47,11 @@ HELP = (
 def video_id(url: str) -> Optional[str]:
     match = YOUTUBE_ID.search(url)
     return match.group(1) if match else None
+
+
+def videos_of(item: dict) -> list[str]:
+    """Every YouTube id of a queued post (none for hand-made ones)."""
+    return [item["video"], *item.get("more_videos", [])] if item.get("video") else []
 
 
 def youtube_info(vid: str) -> dict:
@@ -151,23 +157,38 @@ class Archive:
     # --- adding -------------------------------------------------------------------
 
     def add_links(self, text: str) -> str:
-        ids = list(dict.fromkeys(filter(None, (video_id(word) for word in text.split()))))
-        if not ids:
+        groups, seen = [], set()  # one line of links = one post
+        for line in text.split("\n"):
+            ids = [vid for vid in dict.fromkeys(filter(None, map(video_id, line.split()))) if vid not in seen]
+            seen.update(ids)
+            if ids:
+                groups.append(ids)
+        if not groups:
             return HELP.format(hour=self.hour)
         added, problems = [], []
-        for vid in ids:
-            if any(item.get("video") == vid for item in self.queue):
-                problems.append(f"Вже в черзі: {vid}")
-                continue
-            try:
-                info = youtube_info(vid)
-            except (requests.RequestException, ValueError) as exc:
-                problems.append(f"Не знайшла відео {vid}: {exc}")
-                continue
-            account = self.account_by_youtube(info.get("author_url", ""), info.get("author_name", ""))
-            added.append(self._new_item(kind="youtube", video=vid, text=info.get("title", ""),
-                                        author=account["name"], platform="YouTube", ready=True,
-                                        date=youtube_date(vid)))
+        queued = {vid for item in self.queue for vid in videos_of(item)}
+        for group in groups:
+            found = []  # (video id, oEmbed info)
+            for vid in group:
+                if vid in queued:
+                    problems.append(f"Вже в черзі: {vid}")
+                    continue
+                try:
+                    found.append((vid, youtube_info(vid)))
+                except (requests.RequestException, ValueError) as exc:
+                    problems.append(f"Не знайшла відео {vid}: {exc}")
+            for start in range(0, len(found), ALBUM_SIZE):
+                part = found[start : start + ALBUM_SIZE]
+                first, info = part[0]
+                account = self.account_by_youtube(info.get("author_url", ""), info.get("author_name", ""))
+                titles = [details.get("title", "") for _, details in part]
+                item = self._new_item(
+                    kind="youtube", video=first, author=account["name"], platform="YouTube", ready=True,
+                    text=titles[0] if len(part) == 1 else "\n".join(f"{n}. {t}" for n, t in enumerate(titles, 1)),
+                    date=youtube_date(first))
+                if len(part) > 1:
+                    item["more_videos"] = [vid for vid, _ in part[1:]]
+                added.append(item)
         with self.lock:
             self.queue.extend(added)
             if added:
@@ -246,7 +267,8 @@ class Archive:
             return "\n".join(lines)
 
     def describe(self, item: dict) -> str:
-        what = "відео" if item["kind"] == "youtube" else f"пост, {len(item.get('media', []))} медіа"
+        count = len(videos_of(item))
+        what = (f"{count} відео одним постом" if count > 1 else "відео") if count else f"пост, {len(item.get('media', []))} медіа"
         title = (item.get("text") or "без тексту").split("\n")[0][:60]
         author = item.get("author") or "автор не вибраний"
         when = f", {date.fromisoformat(item['date']):%d.%m.%Y}" if item.get("date") else ", без дати"
@@ -299,11 +321,13 @@ class Archive:
         noun = "Архівне відео" if item["kind"] == "youtube" else "Архівний пост"
         label = headline(account, noun, item["platform"]) if item["platform"] else (
             f"{noun} від {account['from']}" if account.get("from") else f"{noun} {account['name']}")
-        url = f"https://www.youtube.com/watch?v={item['video']}" if item["kind"] == "youtube" else ""
+        urls = [f"https://www.youtube.com/watch?v={vid}" for vid in videos_of(item)]
+        if len(urls) > 1:
+            label = label.replace("Архівне відео", "Архівні відео", 1)
         if item["kind"] == "youtube" and not item.get("date"):
             item["date"] = youtube_date(item["video"])  # it may have failed when the link was added
         post = Post(id=f"archive:{item['id']}", source_key="archive", author=account["name"],
-                    label=label, url=url, text=item.get("text", ""),
+                    label=label, url=urls[0] if urls else "", more_urls=urls[1:], text=item.get("text", ""),
                     subtitle=long_date(item["date"]) if item.get("date") else "")
         if "translation" in item:
             translation = Translation(item["translation"])
@@ -320,9 +344,9 @@ class Archive:
         post, translation = self.build(item)
         media = item.get("media") or []
         if item["kind"] == "youtube":
-            vid = item["video"]
             youtube_media = [Media(kind="photo", url=f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg",
-                                   thumbnail=f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg")]
+                                   thumbnail=f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg")
+                             for vid in videos_of(item)]
             rendered = render(post, translation, self.cfg["channel"], has_media=True)
             if chat_id:
                 telegram._send_text(rendered.caption, chat_id=chat_id)

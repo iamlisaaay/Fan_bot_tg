@@ -70,11 +70,17 @@ def render(post: Post, tr: Translation, channel: dict, has_media: bool) -> Rende
         header += f"\n<i>{escape(post.subtitle, quote=False)}</i>"
     tags = " ".join(f"#{tag}" for tag in post.tags)
     tag_line = f"{tags}\n" if tags else ""
-    link = f'<a href="{escape(post.url)}">Дивитись</a>\n' if post.url else ""
+    link, link_length = "", len("Дивитись\n")
+    if post.url and post.more_urls:
+        names = [(f"відео {n}", url) for n, url in enumerate([post.url, *post.more_urls], 1)]
+        link = "Дивитись: " + " · ".join(f'<a href="{escape(url)}">{name}</a>' for name, url in names) + "\n"
+        link_length = len("Дивитись: \n") + sum(len(name) + 3 for name, _ in names)
+    elif post.url:
+        link = f'<a href="{escape(post.url)}">Дивитись</a>\n'
     footer = f"{escape(tag_line, quote=False)}{link}{escape(handle, quote=False)}"
 
     # Visible length of what surrounds the body, plus the blank lines around it.
-    frame = len(post.label) + len(post.subtitle) + 1 + len(tag_line) + len("Дивитись\n") + len(handle) + 4
+    frame = len(post.label) + len(post.subtitle) + 1 + len(tag_line) + link_length + len(handle) + 4
 
     def join(body: str) -> str:
         return "\n\n".join(part for part in (header, body, footer) if part)
