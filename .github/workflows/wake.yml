@@ -1,0 +1,29 @@
+name: Wake
+
+# Render's free plan can stop the bot, and then it answers cron-job.org with 503 without
+# starting again. This knocks from another place until the bot is up. It doesn't run the bot.
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"   # GitHub often starts these late
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: wake
+  cancel-in-progress: true
+
+jobs:
+  knock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - shell: bash
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -m 60 -w '%{http_code}' https://fan-bot-tg.onrender.com/ || true)
+            echo "attempt $attempt: $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::warning::The bot did not wake up"
