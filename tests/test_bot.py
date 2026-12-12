@@ -7,7 +7,7 @@ import pytest
 
 from bot import __main__ as app
 from bot.formatting import CAPTION_LIMIT, MESSAGE_LIMIT, render
-from bot.models import Media, Post, SourceBlocked, headline
+from bot.models import Media, Post, SourceBlocked, SourceBusy, headline
 from bot.sources import x as x_source
 from bot.sources.instagram import StopOn429, post_to_model, story_to_model
 from bot.sources.youtube import parse_feed
@@ -516,3 +516,26 @@ def test_live_page_parsing():
     assert post.id == "abcdefghijk" and post.text == "Stream & chat" and post.label.startswith("Почався стрім")
     assert parse_live_page(page + '"isUpcoming":true', "k", {"name": "x"}) is None
     assert parse_live_page(page.replace('"isLive":true', ""), "k", {"name": "x"}) is None
+
+
+def test_busy_source_retries_next_round_without_pause(harness):
+    assert run(harness, [SourceBusy("cloudflare")]) == 1
+    assert harness.tg.alerts == []
+    assert State(harness.tmp / "state" / "fake.json").blocked_until == 0
+
+
+def test_x_cloudflare_page_is_busy_not_blocked(monkeypatch):
+    from bot.sources import x as x_mod
+
+    class Reply:
+        def __init__(self, status, text):
+            self.status_code, self.text = status, text
+
+    monkeypatch.setenv("X_BEARER_TOKEN", "t")
+    source = x_mod.XSource({})
+    monkeypatch.setattr(x_mod.requests, "get", lambda *a, **k: Reply(403, "<!DOCTYPE html><title>Just a moment...</title>"))
+    with pytest.raises(SourceBusy):
+        source._get("/users/1/tweets")
+    monkeypatch.setattr(x_mod.requests, "get", lambda *a, **k: Reply(403, '{"title": "Forbidden"}'))
+    with pytest.raises(SourceBlocked):
+        source._get("/users/1/tweets")

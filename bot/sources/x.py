@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 import requests
 
-from ..models import FatalConfigError, Media, Post, SourceBlocked, headline
+from ..models import FatalConfigError, Media, Post, SourceBlocked, SourceBusy, headline
 
 log = logging.getLogger(__name__)
 API = "https://api.x.com/2"
@@ -82,6 +82,10 @@ class XSource:
 
     def _get(self, path: str, params: dict | None = None) -> dict:
         response = requests.get(f"{API}{path}", headers=self.headers, params=params, timeout=30)
+        if response.status_code == 403 and response.text.lstrip().startswith("<"):
+            # An HTML page instead of X's JSON: Cloudflare is checking the server's address.
+            # It doesn't come from X itself and usually passes within minutes.
+            raise SourceBusy("X API 403: Cloudflare check (\"Just a moment...\")")
         if response.status_code in (401, 402, 403, 429):
             raise SourceBlocked(f"X API {response.status_code}: {response.text[:200]}")
         response.raise_for_status()

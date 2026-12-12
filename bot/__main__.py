@@ -14,7 +14,7 @@ from dotenv import load_dotenv
 
 from .enrich import kyiv_time, mentions_anyone, tags_for
 from .formatting import render
-from .models import FatalConfigError, Post, SourceBlocked
+from .models import FatalConfigError, Post, SourceBlocked, SourceBusy
 from .state import State
 from .telegram import Telegram, TelegramError
 from .translate import translate
@@ -128,6 +128,11 @@ def run_platform(platform: str, cfg: dict, telegram: Telegram | None, args) -> i
         for key in source.feeds(account):
             try:
                 process_feed(key, account, source, state, cfg, telegram, args)
+            except SourceBusy as exc:
+                # No pause and no alert here: the next round retries, and the health
+                # check writes to the admin if it keeps happening.
+                log.warning("%s: %s; trying again next round", platform, exc)
+                return errors + 1
             except SourceBlocked as exc:
                 hours = cfg.get("block_cooldown_hours", 6)
                 log.error("%s blocked for %s h: %s", platform, hours, exc)

@@ -40,6 +40,10 @@ def headline(account: dict, noun: str, platform: str) -> str:
     return f"{noun} на акаунті {account['name']} в {platform}"
 
 
+class SourceBusy(Exception):
+    """A short-lived refusal (e.g. a Cloudflare check): skip this round and try again next time."""
+
+
 class SourceBlocked(Exception):
     """The platform refused access; stop using it for the cooldown period."""
 
