@@ -4,21 +4,6 @@
  "blocked_until": 0.0,
  "queue": [
   {
-   "id": 7,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "photo",
-     "AgACAgIAAxkBAAMyaxmKylCOjXPhUsuawF7w_th7coUAAjYlaxudQtFIXPS9SZN0yAkBAAMCAAN5AAM9BA"
-    ]
-   ],
-   "text": "Now there are only 8 shirts left in stock, if you want to get this one maybe now will be the last chance.\nGet yours NOW at madmansesprit.com\n-\nThanks for all the love and suggestions you sent ME.",
-   "date": "2018-09-15",
-   "author": "Madmans Esprit",
-   "platform": "Instagram"
-  },
-  {
    "id": 8,
    "ready": true,
    "kind": "manual",
@@ -36,6 +21,6 @@
   }
  ],
  "next_id": 9,
- "last_day": "2026-12-11",
+ "last_day": "2026-12-12",
  "empty_noted": false
 }
