@@ -68,10 +68,26 @@
    "text": "it's exactly one year ago since madmans esprit last played in berlin. these pictures where taken at that time, at nox arcana festival in sjz drugstore in schöneberg.\n\nactually the melancholy is double because drugstore has since been forced to move out and didn't find a new location yet. even if ME could return, there may not be another drugstore gig.",
    "date": "2018-11-03",
    "author": "Madmans Esprit",
-   "platform": "Instagram"
+   "platform": "Instagram",
+   "translation": "Рівно рік тому гурт Madmans Esprit востаннє виступав у Берліні. Ці фотографії були зроблені саме тоді, на фестивалі Nox Arcana у клубі SJZ Drugstore у районі Шенеберг.\n\nНасправді меланхолія подвійна, оскільки з того часу «Drugstore» був змушений переїхати і ще не знайшов нового приміщення. Навіть якщо ME зможе повернутися, можливо, концерту в «Drugstore» більше не буде."
+  },
+  {
+   "id": 13,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAOPayRfIvYBFPn5S6kFX-XAKdbVnqQAAo4naxuzxShJPd1c0ua8sWgBAAMCAAN5AAM9BA"
+    ]
+   ],
+   "text": "ありがとう、東京。\nThanks to everyone who came to the show.",
+   "date": "2018-11-22",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 13,
+ "next_id": 14,
  "last_day": "2026-12-17",
  "empty_noted": false
 }
