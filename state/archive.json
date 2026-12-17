@@ -40,10 +40,38 @@
    "text": "Suddenly it feels like autumn is coming and I have to wear a jacket. Also it seems like everyone really likes these depressive suicidal blackened pop shirts. They are almost sold out, so thank you.\nMaybe the next ME shirt should have long sleeves?",
    "date": "2018-09-08",
    "author": "Madmans Esprit",
-   "platform": "Instagram"
+   "platform": "Instagram",
+   "translation": "Раптом здається, що наближається осінь і мені доведеться одягати куртку. Крім того, схоже, всім дуже подобаються ці депресивні, суїцидальні футболки в стилі «blackened pop». Вони майже розпродані, тож дякую вам.\nМоже, наступна футболка ME має бути з довгими рукавами?"
+  },
+  {
+   "id": 12,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAOFayRe4UukGT0IWC32Lf4__Uu3hAoAAoYnaxuzxShJtdc8I8yPa9IBAAMCAAN4AAM9BA"
+    ],
+    [
+     "photo",
+     "AgACAgIAAxkBAAOGayRe4ZfiWuKMHJe3ngmjYSsDtDYAAocnaxuzxShJqNmxF8jBkiIBAAMCAAN4AAM9BA"
+    ],
+    [
+     "photo",
+     "AgACAgIAAxkBAAOHayRe4Sz1KINvckzhacEuicUpprcAAognaxuzxShJBOLsUSze5VgBAAMCAAN4AAM9BA"
+    ],
+    [
+     "photo",
+     "AgACAgIAAxkBAAOIayRe4QxZvjV5VhtZ1tSEmQv-2qoAAoknaxuzxShJVo5EBmht0CoBAAMCAAN4AAM9BA"
+    ]
+   ],
+   "text": "it's exactly one year ago since madmans esprit last played in berlin. these pictures where taken at that time, at nox arcana festival in sjz drugstore in schöneberg.\n\nactually the melancholy is double because drugstore has since been forced to move out and didn't find a new location yet. even if ME could return, there may not be another drugstore gig.",
+   "date": "2018-11-03",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 12,
+ "next_id": 13,
  "last_day": "2026-12-17",
  "empty_noted": false
 }
