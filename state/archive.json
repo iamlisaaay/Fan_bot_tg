@@ -89,7 +89,7 @@
   },
   {
    "id": 14,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
@@ -104,7 +104,7 @@
    "text": "After the show in Tokyo, we're safely back in Seoul.\nWe hope we can see you all in Tokyo again very soon.",
    "date": "2018-11-29",
    "author": "Madmans Esprit",
-   "platform": ""
+   "platform": "Instagram"
   }
  ],
  "next_id": 15,
