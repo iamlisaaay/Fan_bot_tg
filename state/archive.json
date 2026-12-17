@@ -104,10 +104,26 @@
    "text": "After the show in Tokyo, we're safely back in Seoul.\nWe hope we can see you all in Tokyo again very soon.",
    "date": "2018-11-29",
    "author": "Madmans Esprit",
-   "platform": "Instagram"
+   "platform": "Instagram",
+   "translation": "Після концерту в Токіо ми благополучно повернулися до Сеула.\nСподіваємося, що дуже скоро знову побачимося з вами всіма в Токіо."
+  },
+  {
+   "id": 15,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAOZayRfwXwbg8Mb67dIpBGUoqmQ5NEAApEnaxuzxShJTqKA6sndk4oBAAMCAAN4AAM9BA"
+    ]
+   ],
+   "text": "\"glorifying suicide\" is now available on every streaming service (and bandcamp! sorry for the delay, there has been a problem with the release at first) Have you already heard it?\nAlso we had a very intense record release party in Stockholm, thank you to @klubblunacy for the invite and to all those who attended. We'll definitely be back in Sweden in the future.",
+   "date": "2019-05-06",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 15,
+ "next_id": 16,
  "last_day": "2026-12-17",
  "empty_noted": false
 }
