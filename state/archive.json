@@ -2,8 +2,24 @@
  "seen": {},
  "meta": {},
  "blocked_until": 0.0,
- "queue": [],
- "next_id": 10,
+ "queue": [
+  {
+   "id": 10,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "video",
+     "BAACAgIAAxkBAAN5ayReVe5asrt5L7KIXZETnFE1yqoAAjzGAAKzxShJuTeQRyxlm6E9BA"
+    ]
+   ],
+   "text": "Kyuho featured on the track \"Hel\" from the album \"All the Wounded and Broken\" by @remnantsofthefallen_official\n\nStay tuned on release of \"Hel\" full MV.\n\"All the Wounded and Broken\" will be out this November.",
+   "date": "2020-10-12",
+   "author": "",
+   "platform": ""
+  }
+ ],
+ "next_id": 11,
  "last_day": "2026-12-17",
  "empty_noted": false
 }
