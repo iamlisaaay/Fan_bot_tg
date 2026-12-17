@@ -2,22 +2,8 @@
  "seen": {},
  "meta": {},
  "blocked_until": 0.0,
- "queue": [
-  {
-   "id": 9,
-   "ready": true,
-   "kind": "youtube",
-   "video": "uXI2DTYf-U8",
-   "author": "Kammi Madsen",
-   "platform": "YouTube",
-   "text": "1. Ms. Isohp romatem [미스이솝로마템] \"I will be at your door...\" @ Strange Fruit [스트레인지 프룻] 141213\n2. Ms. Isohp romatem [미스이솝로마템] \"Distance from you...\" @ Strange Fruit [스트레인지 프룻] 141213",
-   "date": "",
-   "more_videos": [
-    "yCh8onWLSwo"
-   ]
-  }
- ],
+ "queue": [],
  "next_id": 10,
- "last_day": "2026-12-13",
+ "last_day": "2026-12-17",
  "empty_noted": false
 }
