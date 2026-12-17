@@ -124,3 +124,30 @@ def test_anniversary_post(store):
     assert store.albums  # albums stay for next year
     store.tick(tg, datetime(2027, 12, 10, 10, tzinfo=KYIV))
     assert "9 років тому" in tg.named("sendPhoto")[-1]["caption"]
+
+
+def test_album_with_several_photos_and_preview(store):
+    import json as _json
+    tg = FakeTelegram()
+    reply = handle_command(store, tg, "/album 30.03.2026 Dandelion\nОпис", "a", ["a", "b", "c"])
+    assert "🖼×3 📝" in reply
+    assert "Так вийде пост 30.03.2027" in handle_command(store, tg, "/albumpreview 1", "")
+    group = tg.named("sendMediaGroup")[0]
+    media = _json.loads(group["media"])
+    assert group["chat_id"] == "111" and [m["media"] for m in media] == ["a", "b", "c"]
+    assert media[0]["caption"].startswith("<b>1 рік тому вийшов альбом Dandelion</b>") and "caption" not in media[1]
+    assert "немає" in handle_command(store, tg, "/albumpreview 9", "")
+
+    assert "Обкладинку додала" in handle_command(store, tg, "/cover 1", "z", ["z"])
+    handle_command(store, tg, "/albumpreview 1", "")
+    assert tg.named("sendPhoto")[-1]["photo"] == "z" and tg.named("sendPhoto")[-1]["chat_id"] == "111"
+
+    store.tick(tg, datetime(2027, 3, 30, 10, tzinfo=KYIV))
+    assert tg.named("sendPhoto")[-1]["chat_id"] == "@c"
+
+
+def test_old_albums_without_photo_list_still_work(store):
+    tg = FakeTelegram()
+    store.albums.append({"id": 5, "date": "2018-10-01", "title": "Old", "text": "", "cover": "pic"})
+    handle_command(store, tg, "/albumpreview 5", "")
+    assert tg.named("sendPhoto")[-1]["photo"] == "pic"

@@ -59,6 +59,28 @@ def parse_date(text: str, today: date) -> Optional[date]:
         return None
 
 
+def album_photos(album: dict) -> list[str]:
+    return album.get("photos") or ([album["cover"]] if album.get("cover") else [])
+
+
+def send_album_post(telegram: Telegram, album: dict, years: int, chat_id: str) -> None:
+    """The anniversary post: the cover (or several photos as one album) with the text under it."""
+    parts = [f"<b>{years} {years_word(years)} тому вийшов альбом {escape(album['title'])}</b>"]
+    if album.get("text"):
+        parts.append(escape(album["text"]))
+    parts.append(escape(telegram.chat_id))
+    caption = "\n\n".join(parts)
+    photos = album_photos(album)[:10]
+    if len(photos) > 1:
+        media = [{"type": "photo", "media": p} for p in photos]
+        media[0].update(caption=caption, parse_mode="HTML")
+        telegram._call("sendMediaGroup", {"chat_id": chat_id, "media": json.dumps(media)})
+    elif photos:
+        telegram._call("sendPhoto", {"chat_id": chat_id, "photo": photos[0], "caption": caption, "parse_mode": "HTML"})
+    else:
+        telegram._send_text(caption, chat_id=chat_id)
+
+
 def years_word(n: int) -> str:
     return plural(n, "рік", "роки", "років")
 
@@ -139,7 +161,7 @@ class Events:
 
     # --- albums ---------------------------------------------------------------------
 
-    def add_album(self, body: str, cover: str) -> str:
+    def add_album(self, body: str, cover: str, photos: Optional[list[str]] = None) -> str:
         """"14.03.2014 NACHT" plus optional lines of text for the anniversary post."""
         first, _, text = body.strip().partition("\n")
         when, _, title = first.strip().partition(" ")
@@ -152,7 +174,8 @@ class Events:
             return f"Не розумію дату: {when}"
         with self.lock:
             album = {"id": self.state.data["next_album_id"], "date": released.isoformat(),
-                     "title": title.strip(), "text": text.strip(), "cover": cover}
+                     "title": title.strip(), "text": text.strip(), "cover": cover,
+                     "photos": photos or ([cover] if cover else [])}
             self.state.data["next_album_id"] += 1
             self.albums.append(album)
             self.albums.sort(key=lambda a: a["date"][5:])
@@ -168,7 +191,8 @@ class Events:
             self._save()
             return f"Видалила: {self.describe_album(album)}"
 
-    def update_album(self, album_id: int, text: Optional[str] = None, cover: Optional[str] = None) -> str:
+    def update_album(self, album_id: int, text: Optional[str] = None, cover: Optional[str] = None,
+                     photos: Optional[list[str]] = None) -> str:
         with self.lock:
             album = next((a for a in self.albums if a["id"] == album_id), None)
             if not album:
@@ -177,9 +201,25 @@ class Events:
                 album["text"] = text.strip()
             if cover is not None:
                 album["cover"] = cover
+                album["photos"] = photos or [cover]
             self._save()
-            what = "Обкладинку додала" if cover is not None else "Опис оновила"
+            count = len(album_photos(album))
+            what = (f"Фото додала ({count})" if count > 1 else "Обкладинку додала") if cover is not None else "Опис оновила"
             return f"{what}: {self.describe_album(album)}"
+
+    def preview_album(self, telegram: Telegram, album_id: int, today: date) -> str:
+        """Sends the admin the anniversary post as it will look on the next anniversary."""
+        album = next((a for a in self.albums if a["id"] == album_id), None)
+        if not album:
+            return f"Альбому №{album_id} немає. Список: /albums"
+        day, years = next_anniversary(album["date"], today)
+        if years < 1:  # released today: the first anniversary is a year away
+            day, years = day.replace(year=day.year + 1), 1
+        try:
+            send_album_post(telegram, album, years, telegram.admin_chat_id)
+        except TelegramError as exc:
+            return f"Не вдалось показати пост: {exc}"
+        return f"Так вийде пост {day:%d.%m.%Y} о {POST_HOUR}:00."
 
     def album_listing(self) -> str:
         with self.lock:
@@ -189,7 +229,8 @@ class Events:
 
     @staticmethod
     def describe_album(album: dict) -> str:
-        extras = (" 🖼" if album.get("cover") else "") + (" 📝" if album.get("text") else "")
+        count = len(album_photos(album))
+        extras = (f" 🖼{'×' + str(count) if count > 1 else ''}" if count else "") + (" 📝" if album.get("text") else "")
         return f"№{album['id']} {date.fromisoformat(album['date']):%d.%m.%Y} {album['title']}{extras}"
 
     def _save(self) -> None:
@@ -416,17 +457,8 @@ class Events:
             key = f"album:{album['id']}:{day.year}"
             if day != today or years < 1 or key in self.state.data["done"]:
                 continue
-            parts = [f"<b>{years} {years_word(years)} тому вийшов альбом {escape(album['title'])}</b>"]
-            if album.get("text"):
-                parts.append(escape(album["text"]))
-            parts.append(escape(telegram.chat_id))
-            caption = "\n\n".join(parts)
             try:
-                if album.get("cover"):
-                    telegram._call("sendPhoto", {"chat_id": telegram.chat_id, "photo": album["cover"],
-                                                 "caption": caption, "parse_mode": "HTML"})
-                else:
-                    telegram._send_text(caption)
+                send_album_post(telegram, album, years, telegram.chat_id)
             except TelegramError as exc:
                 telegram.alert_admin(f"⚠️ Не вдалось опублікувати річницю «{album['title']}»: {exc}")
             self._once(key)
@@ -468,7 +500,8 @@ HELP = (
     "/album 14.03.2014 NACHT – додати альбом (можна з фото обкладинки); у річницю буде пост\n"
     "/albums – список альбомів з номерами (🖼 – є обкладинка, 📝 – є опис)\n"
     "/albumtext 2 текст – опис альбому №2 для поста в річницю (можна в кілька рядків)\n"
-    "/cover 2 + фото – обкладинка альбому №2\n"
+    "/cover 2 + фото – обкладинка альбому №2 (можна кілька фото альбомом)\n"
+    "/albumpreview 2 – показати мені, як виглядатиме пост у річницю\n"
     "/delalbum 2 – видалити альбом №2"
 )
 
@@ -479,8 +512,12 @@ HELP_ALBUM = (
 )
 
 
-def handle_command(events: Events, telegram: Telegram, text: str, photo: str) -> Optional[str]:
-    """Returns the reply, or None when the text isn't an events command."""
+def handle_command(events: Events, telegram: Telegram, text: str, photo: str,
+                   photos: Optional[list[str]] = None) -> Optional[str]:
+    """Returns the reply, or None when the text isn't an events command.
+
+    `photos` are all pictures of the message (an album), `photo` the first one.
+    """
     command, _, args = text.strip().partition(" ")
     if "\n" in command:
         command, _, rest = command.partition("\n")
@@ -493,9 +530,14 @@ def handle_command(events: Events, telegram: Telegram, text: str, photo: str) ->
     elif command == "/events":
         return events.listing(today)
     elif command == "/album":
-        reply = events.add_album(args, photo)
+        reply = events.add_album(args, photo, photos)
     elif command == "/albums":
         return events.album_listing()
+    elif command == "/albumpreview":
+        number = args.strip()
+        if not number.isdigit():
+            return "Напиши номер альбому: /albumpreview 1. Список: /albums"
+        return events.preview_album(telegram, int(number), today)
     elif command in ("/albumtext", "/cover"):
         match = re.match(r"(\d+)\s*(.*)", args.strip(), re.DOTALL)  # the text may start on the next line
         if not match:
@@ -503,7 +545,7 @@ def handle_command(events: Events, telegram: Telegram, text: str, photo: str) ->
         if command == "/cover":
             if not photo:
                 return "Надішли фото обкладинки з підписом /cover номер"
-            return events.update_album(int(match.group(1)), cover=photo)
+            return events.update_album(int(match.group(1)), cover=photo, photos=photos)
         return events.update_album(int(match.group(1)), text=match.group(2))
     elif command == "/delalbum":
         numbers = parse_numbers(args)

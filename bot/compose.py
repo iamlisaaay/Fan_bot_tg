@@ -101,7 +101,8 @@ class Composer:
         reply = None
         if self.events:
             photo = next((file_id for kind, file_id in media if kind in ("photo", "document")), "")
-            reply = dates.handle_command(self.events, self.telegram, text, photo)
+            photos = [file_id for kind, file_id in media if kind == "photo"]
+            reply = dates.handle_command(self.events, self.telegram, text, photo, photos)
         extra = "\n\n" + dates.HELP if self.events else ""
         extra += "\n\nРекламний пост з кнопками: /promo (напиши без тексту – покажу, як)"
         extra += "\n\n" + archive_help.format(hour=self.archive.hour) if self.archive else ""
