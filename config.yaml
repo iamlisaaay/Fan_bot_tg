@@ -123,7 +123,7 @@ youtube:
 
 x:
   include_retweets: false
-  include_replies: false
+  include_replies: true                     # відповіді учасників, з початком твіту, на який вони відповідають
 
 instagram:
   posts_to_check: 6                         # скільки останніх постів дивитись за запуск

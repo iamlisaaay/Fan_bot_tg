@@ -30,6 +30,8 @@ class Post:
     timestamp: float = 0.0  # used to publish in chronological order
     tags: list[str] = field(default_factory=list)  # hashtags without "#"
     more_urls: list[str] = field(default_factory=list)  # further videos of the same post
+    reply_to_user: str = ""  # an X reply: who was answered (without "@")
+    reply_to: str = ""  # ... and the start of what they wrote, in the original language
     subtitle: str = ""  # an italic line under the headline, e.g. an archive post's date
 
 

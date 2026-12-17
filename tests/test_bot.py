@@ -284,6 +284,7 @@ def test_x_first_run_reads_nothing(monkeypatch):
     source.fetch("k", {"x": "u", "name": "n"}, ["9", "100", "20"], meta)
     assert calls[-1][1]["since_id"] == "100"  # numeric, not alphabetical, maximum
     assert calls[-1][1]["exclude"] == "retweets,replies"
+    assert "referenced_tweets.id" in calls[-1][1]["expansions"]
 
     source.backfill_from = "2026-11-02T00:00:00Z"
     source.fetch("k2", {"x": "u", "name": "n"}, [], meta)
@@ -539,3 +540,47 @@ def test_x_cloudflare_page_is_busy_not_blocked(monkeypatch):
     monkeypatch.setattr(x_mod.requests, "get", lambda *a, **k: Reply(403, '{"title": "Forbidden"}'))
     with pytest.raises(SourceBlocked):
         source._get("/users/1/tweets")
+
+
+def test_x_replies_carry_what_they_answer(monkeypatch):
+    long_text = "Перше речення. " + "Друге дуже довге речення. " * 20
+    payload = {
+        "data": [
+            {"id": "11", "created_at": "2026-12-17T10:00:00.000Z", "author_id": "1", "text": "@fan @geon ㅋㅋㅋ 고마워",
+             "in_reply_to_user_id": "2", "referenced_tweets": [{"type": "replied_to", "id": "5"}]},
+            {"id": "12", "created_at": "2026-12-17T10:01:00.000Z", "author_id": "1", "text": "@fan2 Thanks",
+             "in_reply_to_user_id": "3", "referenced_tweets": [{"type": "replied_to", "id": "6"}]},
+            {"id": "13", "created_at": "2026-12-17T10:02:00.000Z", "author_id": "1", "text": "@geon part two",
+             "in_reply_to_user_id": "1", "referenced_tweets": [{"type": "replied_to", "id": "11"}]},
+            {"id": "14", "created_at": "2026-12-17T10:03:00.000Z", "author_id": "1", "text": "@gone deleted",
+             "in_reply_to_user_id": "4", "referenced_tweets": [{"type": "replied_to", "id": "404"}]},
+        ],
+        "includes": {
+            "tweets": [{"id": "5", "author_id": "2", "text": "@geon Hello Geon! &amp; good luck"},
+                       {"id": "6", "author_id": "3", "text": long_text}],
+            "users": [{"id": "2", "username": "fan"}, {"id": "3", "username": "fan2"}, {"id": "4", "username": "gone"}],
+        },
+    }
+    account = {"name": "Geon", "from": "Гона", "x": "geon"}
+    short, long, thread, deleted = x_source.parse_timeline(payload, "k", account, "1")
+    assert short.label == "Відповідь від Гона в X" and short.text == "ㅋㅋㅋ 고마워"
+    assert (short.reply_to_user, short.reply_to) == ("fan", "Hello Geon! & good luck")
+    assert long.reply_to == "Перше речення. Друге дуже довге речення. Друге дуже довге речення. …"
+    assert thread.label == "Новий пост від Гона в X" and thread.reply_to_user == "" and thread.text == "part two"
+    assert (deleted.reply_to_user, deleted.reply_to) == ("gone", "")
+
+    monkeypatch.setattr(app, "translate", lambda text, cfg: Translation(f"[{text}]"))
+    assert app.reply_line(short, {}) == "у відповідь @fan: «[Hello Geon! & good luck]»"
+    assert app.reply_line(deleted, {}) == "у відповідь @gone"
+    rendered = render_reply(short)
+    assert "<b>Відповідь від Гона в X</b>\n<i>у відповідь @fan: «[Hello Geon! &amp; good luck]»</i>" in rendered
+
+
+def render_reply(post):
+    from bot.formatting import render
+    post.subtitle = app.reply_line(post, {})
+    return render(post, Translation("переклад"), {"chat_id": "@c"}, has_media=False).caption
+
+
+def test_snippet_cuts_long_single_sentences():
+    assert x_source.snippet("word " * 100).endswith("…") and len(x_source.snippet("word " * 100)) <= 200

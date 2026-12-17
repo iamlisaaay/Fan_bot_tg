@@ -8,6 +8,7 @@ from __future__ import annotations
 import html
 import logging
 import os
+import re
 from datetime import datetime, timezone
 
 import requests
@@ -16,6 +17,27 @@ from ..models import FatalConfigError, Media, Post, SourceBlocked, SourceBusy, h
 
 log = logging.getLogger(__name__)
 API = "https://api.x.com/2"
+LEADING_MENTIONS = re.compile(r"^(?:@\w+\s*)+")
+SNIPPET = 200  # how much of the answered tweet to show: a couple of sentences at most
+
+
+def strip_mentions(text: str) -> str:
+    """Replies start with "@fan @gon"; the headline already says who was answered."""
+    return LEADING_MENTIONS.sub("", text).strip()
+
+
+def snippet(text: str, limit: int = SNIPPET) -> str:
+    """The whole text when it's short, otherwise whole sentences that fit, otherwise a cut."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    sentences = re.split(r"(?<=[.!?。！？])\s+", text)
+    kept = ""
+    for sentence in sentences[:3]:  # two or three sentences are enough to see what was asked
+        if len(kept) + len(sentence) + 1 > limit:
+            break
+        kept = f"{kept} {sentence}".strip()
+    return kept + " …" if kept else text[: limit - 1].rsplit(" ", 1)[0] + "…"
 
 
 def clean_text(tweet: dict) -> str:
@@ -44,24 +66,36 @@ def parse_media(item: dict) -> Media:
     )
 
 
-def parse_timeline(payload: dict, key: str, account: dict) -> list[Post]:
+def parse_timeline(payload: dict, key: str, account: dict, user_id: str = "") -> list[Post]:
     username = account["x"]
-    media_by_key = {m["media_key"]: m for m in payload.get("includes", {}).get("media", [])}
+    includes = payload.get("includes", {})
+    media_by_key = {m["media_key"]: m for m in includes.get("media", [])}
+    tweets = {t["id"]: t for t in includes.get("tweets", [])}
+    users = {u["id"]: u["username"] for u in includes.get("users", [])}
     posts = []
     for tweet in payload.get("data", []):
         keys = tweet.get("attachments", {}).get("media_keys", [])
-        posts.append(
-            Post(
-                id=tweet["id"],
-                source_key=key,
-                author=account["name"],
-                label=headline(account, "Новий пост", "X"),
-                url=f"https://x.com/{username}/status/{tweet['id']}",
-                text=clean_text(tweet),
-                media=[parse_media(media_by_key[k]) for k in keys if k in media_by_key],
-                timestamp=datetime.fromisoformat(tweet["created_at"].replace("Z", "+00:00")).timestamp(),
-            )
+        post = Post(
+            id=tweet["id"],
+            source_key=key,
+            author=account["name"],
+            label=headline(account, "Новий пост", "X"),
+            url=f"https://x.com/{username}/status/{tweet['id']}",
+            text=clean_text(tweet),
+            media=[parse_media(media_by_key[k]) for k in keys if k in media_by_key],
+            timestamp=datetime.fromisoformat(tweet["created_at"].replace("Z", "+00:00")).timestamp(),
         )
+        answered = tweet.get("in_reply_to_user_id")
+        if answered:
+            post.text = strip_mentions(post.text)
+        # Answering oneself is just the next part of a thread: it stays a plain post.
+        if answered and answered != (user_id or tweet.get("author_id")):
+            parent_id = next((r["id"] for r in tweet.get("referenced_tweets", []) if r["type"] == "replied_to"), "")
+            parent = tweets.get(parent_id)
+            post.label = headline(account, "Відповідь", "X")
+            post.reply_to_user = users.get(answered) or users.get((parent or {}).get("author_id", ""), "")
+            post.reply_to = snippet(strip_mentions(clean_text(parent))) if parent else ""
+        posts.append(post)
     return posts
 
 
@@ -102,9 +136,11 @@ class XSource:
 
         params = {
             "max_results": 20,
-            "tweet.fields": "created_at,note_tweet,entities,attachments",
-            "expansions": "attachments.media_keys",
+            "tweet.fields": "created_at,note_tweet,entities,attachments,referenced_tweets,in_reply_to_user_id,author_id",
+            # The answered tweet and its author come along, so a reply can say what it answers.
+            "expansions": "attachments.media_keys,referenced_tweets.id,in_reply_to_user_id",
             "media.fields": "type,url,preview_image_url,variants",
+            "user.fields": "username",
         }
         exclude = []
         if not self.cfg.get("include_retweets", False):
@@ -127,4 +163,4 @@ class XSource:
             return []
 
         payload = self._get(f"/users/{meta[id_key]}/tweets", params)
-        return parse_timeline(payload, key, account)
+        return parse_timeline(payload, key, account, meta[id_key])

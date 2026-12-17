@@ -51,7 +51,18 @@ def load_config(path: Path) -> dict:
     return cfg
 
 
+def reply_line(post: Post, cfg: dict) -> str:
+    """"у відповідь @fan: «translated start of their tweet»" under a reply's headline."""
+    who = f"у відповідь @{post.reply_to_user}" if post.reply_to_user else "у відповідь"
+    if not post.reply_to:
+        return who
+    quoted = translate(post.reply_to, cfg.get("translation", {})).text or post.reply_to
+    return f"{who}: «{quoted}»"
+
+
 def publish(post: Post, cfg: dict, telegram: Telegram | None) -> None:
+    if post.reply_to or post.reply_to_user:
+        post.subtitle = reply_line(post, cfg)
     translation = translate(post.text, cfg.get("translation", {}))
     post.tags = tags_for(cfg, post.text, post.author)
     post.text = kyiv_time(post.text)
