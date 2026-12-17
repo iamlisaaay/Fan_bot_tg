@@ -84,10 +84,30 @@
    "text": "ありがとう、東京。\nThanks to everyone who came to the show.",
    "date": "2018-11-22",
    "author": "Madmans Esprit",
-   "platform": "Instagram"
+   "platform": "Instagram",
+   "translation": "Дякую, Токіо.\nДякую всім, хто прийшов на концерт."
+  },
+  {
+   "id": 14,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAOTayRfb-MnPC25yqKPZ8NoBRMAAbDWAAKPJ2sbs8UoSRV3iDP7L635AQADAgADeQADPQQ"
+    ],
+    [
+     "photo",
+     "AgACAgIAAxkBAAOUayRfbzlJWmBplW__C2OQslVn6Z8AApAnaxuzxShJmifCMw4MYe4BAAMCAAN4AAM9BA"
+    ]
+   ],
+   "text": "After the show in Tokyo, we're safely back in Seoul.\nWe hope we can see you all in Tokyo again very soon.",
+   "date": "2018-11-29",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 14,
+ "next_id": 15,
  "last_day": "2026-12-17",
  "empty_noted": false
 }
