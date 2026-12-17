@@ -556,7 +556,7 @@ def test_x_replies_carry_what_they_answer(monkeypatch):
              "in_reply_to_user_id": "4", "referenced_tweets": [{"type": "replied_to", "id": "404"}]},
         ],
         "includes": {
-            "tweets": [{"id": "5", "author_id": "2", "text": "@geon Hello Geon! &amp; good luck"},
+            "tweets": [{"id": "5", "author_id": "2", "text": "@geon Hello Geon! &amp; good luck https://twitter.com/x/status/1"},
                        {"id": "6", "author_id": "3", "text": long_text}],
             "users": [{"id": "2", "username": "fan"}, {"id": "3", "username": "fan2"}, {"id": "4", "username": "gone"}],
         },
@@ -570,15 +570,16 @@ def test_x_replies_carry_what_they_answer(monkeypatch):
     assert (deleted.reply_to_user, deleted.reply_to) == ("gone", "")
 
     monkeypatch.setattr(app, "translate", lambda text, cfg: Translation(f"[{text}]"))
-    assert app.reply_line(short, {}) == "у відповідь @fan: «[Hello Geon! & good luck]»"
+    assert app.reply_line(short, {}) == "у відповідь @fan:\n[Hello Geon! & good luck]"
     assert app.reply_line(deleted, {}) == "у відповідь @gone"
     rendered = render_reply(short)
-    assert "<b>Відповідь від Гона в X</b>\n<i>у відповідь @fan: «[Hello Geon! &amp; good luck]»</i>" in rendered
+    assert ("<b>Відповідь від Гона в X</b>\n\n<blockquote>у відповідь @fan:\n[Hello Geon! &amp; good luck]"
+            "</blockquote>\n\nㅋㅋㅋ 고마워") in rendered
 
 
 def render_reply(post):
     from bot.formatting import render
-    post.subtitle = app.reply_line(post, {})
+    post.context = app.reply_line(post, {})
     return render(post, Translation("переклад"), {"chat_id": "@c"}, has_media=False).caption
 
 

@@ -26,6 +26,11 @@ def strip_mentions(text: str) -> str:
     return LEADING_MENTIONS.sub("", text).strip()
 
 
+def without_links(text: str) -> str:
+    """Links in the answered tweet (e.g. a quoted post) are noise in a short quote."""
+    return re.sub(r"https?://\S+", "", text).strip()
+
+
 def snippet(text: str, limit: int = SNIPPET) -> str:
     """The whole text when it's short, otherwise whole sentences that fit, otherwise a cut."""
     text = " ".join(text.split())
@@ -94,7 +99,7 @@ def parse_timeline(payload: dict, key: str, account: dict, user_id: str = "") ->
             parent = tweets.get(parent_id)
             post.label = headline(account, "Відповідь", "X")
             post.reply_to_user = users.get(answered) or users.get((parent or {}).get("author_id", ""), "")
-            post.reply_to = snippet(strip_mentions(clean_text(parent))) if parent else ""
+            post.reply_to = snippet(without_links(strip_mentions(clean_text(parent)))) if parent else ""
         posts.append(post)
     return posts
 

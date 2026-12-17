@@ -68,6 +68,9 @@ def render(post: Post, tr: Translation, channel: dict, has_media: bool) -> Rende
     header = f"<b>{escape(post.label, quote=False)}</b>" if post.label else ""
     if post.subtitle:
         header += f"\n<i>{escape(post.subtitle, quote=False)}</i>"
+    if post.context:
+        # The same quote block as the translation, so it reads as someone else's words.
+        header += f"\n\n<blockquote>{escape(post.context, quote=False)}</blockquote>"
     tags = " ".join(f"#{tag}" for tag in post.tags)
     tag_line = f"{tags}\n" if tags else ""
     link, link_length = "", len("Дивитись\n")
@@ -80,7 +83,7 @@ def render(post: Post, tr: Translation, channel: dict, has_media: bool) -> Rende
     footer = f"{escape(tag_line, quote=False)}{link}{escape(handle, quote=False)}"
 
     # Visible length of what surrounds the body, plus the blank lines around it.
-    frame = len(post.label) + len(post.subtitle) + 1 + len(tag_line) + link_length + len(handle) + 4
+    frame = len(post.label) + len(post.subtitle) + len(post.context) + 3 + len(tag_line) + link_length + len(handle) + 4
 
     def join(body: str) -> str:
         return "\n\n".join(part for part in (header, body, footer) if part)
