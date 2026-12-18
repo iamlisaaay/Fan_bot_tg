@@ -4,22 +4,6 @@
  "blocked_until": 0.0,
  "queue": [
   {
-   "id": 10,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "video",
-     "BAACAgIAAxkBAAN5ayReVe5asrt5L7KIXZETnFE1yqoAAjzGAAKzxShJuTeQRyxlm6E9BA"
-    ]
-   ],
-   "text": "Kyuho featured on the track \"Hel\" from the album \"All the Wounded and Broken\" by @remnantsofthefallen_official\n\nStay tuned on release of \"Hel\" full MV.\n\"All the Wounded and Broken\" will be out this November.",
-   "date": "2020-10-12",
-   "author": "Madmans Esprit",
-   "platform": "Instagram",
-   "translation": "Кюхо взяв участь у записі треку «Hel» з альбому «All the Wounded and Broken» гурту @remnantsofthefallen_official\n\nСлідкуйте за новинами щодо виходу повного музичного відео на пісню «Hel».\nАльбом «All the Wounded and Broken» вийде у листопаді цього року."
-  },
-  {
    "id": 11,
    "ready": true,
    "kind": "manual",
@@ -140,6 +124,6 @@
   }
  ],
  "next_id": 17,
- "last_day": "2026-12-17",
+ "last_day": "2026-12-18",
  "empty_noted": false
 }
