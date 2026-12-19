@@ -4,30 +4,6 @@
  "blocked_until": 0.0,
  "queue": [
   {
-   "id": 11,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "photo",
-     "AgACAgIAAxkBAAN9ayRepH7n0sLQLnnYKqNpzl7Tg6QAAoMnaxuzxShJ3SeeQX53YnwBAAMCAAN5AAM9BA"
-    ],
-    [
-     "photo",
-     "AgACAgIAAxkBAAN-ayRepDpfcaPs-LNSsygkb-r6qY4AAoQnaxuzxShJteKWIEODy1IBAAMCAAN5AAM9BA"
-    ],
-    [
-     "photo",
-     "AgACAgIAAxkBAAN_ayRepOU3ZGzxCPyKNRqF4bbLcvcAAoUnaxuzxShJfRiuGGQAAbZnAQADAgADeQADPQQ"
-    ]
-   ],
-   "text": "Suddenly it feels like autumn is coming and I have to wear a jacket. Also it seems like everyone really likes these depressive suicidal blackened pop shirts. They are almost sold out, so thank you.\nMaybe the next ME shirt should have long sleeves?",
-   "date": "2018-09-08",
-   "author": "Madmans Esprit",
-   "platform": "Instagram",
-   "translation": "Раптом здається, що наближається осінь і мені доведеться одягати куртку. Крім того, схоже, всім дуже подобаються ці депресивні, суїцидальні футболки в стилі «blackened pop». Вони майже розпродані, тож дякую вам.\nМоже, наступна футболка ME має бути з довгими рукавами?"
-  },
-  {
    "id": 12,
    "ready": true,
    "kind": "manual",
@@ -124,6 +100,6 @@
   }
  ],
  "next_id": 17,
- "last_day": "2026-12-18",
+ "last_day": "2026-12-19",
  "empty_noted": false
 }
