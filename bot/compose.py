@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from . import events as dates
 from . import promo
 from .archive import HELP as archive_help
+from .plans import HELP as plans_help, Plans
 from .archive import Archive
 from .__main__ import ROOT, load_config
 from .enrich import kyiv_time, tags_for
@@ -62,8 +63,10 @@ def decode_ids(data: str) -> list[int]:
 
 class Composer:
     def __init__(self, telegram: Telegram, cfg: dict, admin_id: str,
-                 events: "dates.Events | None" = None, archive: "Archive | None" = None):
+                 events: "dates.Events | None" = None, archive: "Archive | None" = None,
+                 plans: "Plans | None" = None):
         self.telegram = telegram
+        self.plans = plans
         self.events = events
         self.archive = archive
         self.cfg = cfg
@@ -98,7 +101,10 @@ class Composer:
         if self.archive and command in ("/archive", "/queue", "/unqueue", "/date"):
             self._archive_command(command, text.strip()[len(text.strip().split()[0]):], media)
             return
-        reply = None
+        reply = self.plans.handle(self.telegram, text, media) if self.plans else None
+        if reply:
+            self._say(reply)
+            return
         if self.events:
             photo = next((file_id for kind, file_id in media if kind in ("photo", "document")), "")
             photos = [file_id for kind, file_id in media if kind == "photo"]
@@ -106,6 +112,7 @@ class Composer:
         extra = "\n\n" + dates.HELP if self.events else ""
         extra += "\n\nРекламний пост з кнопками: /promo (напиши без тексту – покажу, як)"
         extra += "\n\n" + archive_help.format(hour=self.archive.hour) if self.archive else ""
+        extra += "\n\n" + plans_help if self.plans else ""
         self._say(reply or HELP + extra)
 
     def _archive_command(self, command: str, args: str, media: list[tuple[str, str]]) -> None:

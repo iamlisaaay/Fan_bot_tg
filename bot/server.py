@@ -22,13 +22,14 @@ from .__main__ import ROOT, load_config, run_platform
 from .health import Health
 from .compose import Composer
 from .archive import Archive
+from .plans import Plans
 from .events import Events
 from .github_state import GitHubState
 from .state import State
 from .telegram import Telegram, TelegramError
 
 log = logging.getLogger("bot.server")
-STATE_FILES = ["youtube.json", "x.json", "instagram.json", "events.json", "archive.json"]
+STATE_FILES = ["youtube.json", "x.json", "instagram.json", "events.json", "archive.json", "plans.json"]
 
 
 class Ping(BaseHTTPRequestHandler):
@@ -52,7 +53,8 @@ def serve_pings(port: int) -> None:
     ThreadingHTTPServer(("0.0.0.0", port), Ping).serve_forever()
 
 
-def monitor_forever(cfg: dict, telegram: Telegram, platforms: list[str], minutes: float, events: Events, archive: Archive) -> None:
+def monitor_forever(cfg: dict, telegram: Telegram, platforms: list[str], minutes: float, events: Events, archive: Archive,
+                    plans: Plans | None = None) -> None:
     args = argparse.Namespace(dry_run=False, send_latest=0, backfill_days=0)
     health = Health(cfg)
     names = {"x": "X", "youtube": "YouTube", "instagram": "Instagram"}
@@ -68,7 +70,9 @@ def monitor_forever(cfg: dict, telegram: Telegram, platforms: list[str], minutes
                 log.exception("%s round failed", platform)
             health.round(telegram, names.get(platform, platform), ok=not errors)
         health.check(telegram, runner.last_published)
-        for job in (events, archive):
+        for job in (events, archive, plans):
+            if job is None:
+                continue
             try:
                 job.tick(telegram)
             except Exception:
@@ -141,14 +145,15 @@ def main() -> int:
     minutes = float(os.environ.get("CHECK_EVERY_MINUTES", "10"))
     events = Events(ROOT / "state" / "events.json", cfg)
     archive = Archive(ROOT / "state" / "archive.json", cfg)
+    plans = Plans(ROOT / "state" / "plans.json", cfg)
     monitor_bot = Telegram(token, cfg["channel"]["chat_id"], admin_id)
     threading.Thread(
-        target=monitor_forever, args=(cfg, monitor_bot, platforms, minutes, events, archive), daemon=True
+        target=monitor_forever, args=(cfg, monitor_bot, platforms, minutes, events, archive, plans), daemon=True
     ).start()
     log.info("Running: port %s, checking %s every %s min", port, ",".join(platforms) or "nothing", minutes)
 
     compose_bot = Telegram(token, cfg["channel"]["chat_id"], admin_id)
-    compose_forever(compose_bot, Composer(compose_bot, cfg, admin_id, events, archive))
+    compose_forever(compose_bot, Composer(compose_bot, cfg, admin_id, events, archive, plans))
     return 0
 
 
