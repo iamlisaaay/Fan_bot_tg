@@ -73,7 +73,7 @@ def test_facts_one_a_week_each_once(plans):
     assert not tg.calls
     plans.tick(tg, at(2026, 12, 26, 12))
     plans.tick(tg, at(2026, 12, 26, 15))
-    assert tg.named("sendMessage")[0]["text"] == "<b>Цікавий факт</b>\n\nСомюль грав у першій групі\n\n#Somyul\n\n@c"
+    assert tg.named("sendMessage")[0]["text"] == "<b>Цікавий факт</b>\n\nСомюль грав у першій групі\n\n#Somyul\n@c"
     assert not tg.named("sendPhoto")
     assert "№2 факт, 02.01.2027" in plans.handle(tg, "/plans", [], at(2026, 12, 26, 16))
     plans.tick(tg, at(2027, 1, 2, 12))
@@ -129,12 +129,12 @@ def test_pieces_of_history_are_numbered_in_date_order(plans):
     assert "заголовок" in plans.handle(tg, "/piece 30.12.2026", [], now)
 
     plans.tick(tg, at(2026, 12, 22, 10, 5))
-    assert tg.named("sendPhoto")[0]["caption"] == "<b>Piece of history #1 – Пролог</b>\n\nТекст\n\n#pieceofhistory\n\n@c"
+    assert tg.named("sendPhoto")[0]["caption"] == "<b>Piece of history #1 – Пролог</b>\n\nТекст\n\n#pieceofhistory\n@c"
     plans.handle(tg, "/plandate 1 28.12.2026 18:00", [], now)
     plans.handle(tg, "/piece 26.12.2026 18:00\nСеул, 2011\nДалі", [], now)
     plans.tick(tg, at(2026, 12, 26, 18, 1))
     plans.tick(tg, at(2026, 12, 28, 18, 1))
     texts = [m["text"] for m in tg.named("sendMessage")]
     assert texts[0].startswith("<b>Piece of history #2 – Сеул, 2011</b>\n\nДалі")
-    assert texts[1].startswith("<b>Piece of history #3 – Сеул, 2010</b>\n\nУсе почалося з Кюхо.\n\n#pieceofhistory\n\n@c")
+    assert texts[1].startswith("<b>Piece of history #3 – Сеул, 2010</b>\n\nУсе почалося з Кюхо.\n\n#pieceofhistory\n@c")
     assert "#1, 22.12.2026 о 10:00 (вже вийшов)" in plans.handle(tg, "/plans", [], at(2026, 12, 29, 9))

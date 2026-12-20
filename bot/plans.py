@@ -106,9 +106,10 @@ class Plans:
         if text.strip():
             parts.append(escape(text.strip(), quote=False))
         tags = (["pieceofhistory"] if plan["kind"] == "piece" else []) + tags_for(self.cfg, plan.get("text", ""))
-        if tags:
-            parts.append(" ".join(f"#{t}" for t in tags))
-        parts.append(escape(chat_id))
+        footer = escape(chat_id)
+        if tags:  # hashtags sit right above the channel name, like in the other posts
+            footer = " ".join(f"#{t}" for t in tags) + "\n" + footer
+        parts.append(footer)
         return "\n\n".join(parts)
 
     def send(self, telegram: Telegram, plan: dict, chat_id: str, today: date) -> None:
