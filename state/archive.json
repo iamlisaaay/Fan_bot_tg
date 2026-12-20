@@ -4,34 +4,6 @@
  "blocked_until": 0.0,
  "queue": [
   {
-   "id": 12,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "photo",
-     "AgACAgIAAxkBAAOFayRe4UukGT0IWC32Lf4__Uu3hAoAAoYnaxuzxShJtdc8I8yPa9IBAAMCAAN4AAM9BA"
-    ],
-    [
-     "photo",
-     "AgACAgIAAxkBAAOGayRe4ZfiWuKMHJe3ngmjYSsDtDYAAocnaxuzxShJqNmxF8jBkiIBAAMCAAN4AAM9BA"
-    ],
-    [
-     "photo",
-     "AgACAgIAAxkBAAOHayRe4Sz1KINvckzhacEuicUpprcAAognaxuzxShJBOLsUSze5VgBAAMCAAN4AAM9BA"
-    ],
-    [
-     "photo",
-     "AgACAgIAAxkBAAOIayRe4QxZvjV5VhtZ1tSEmQv-2qoAAoknaxuzxShJVo5EBmht0CoBAAMCAAN4AAM9BA"
-    ]
-   ],
-   "text": "it's exactly one year ago since madmans esprit last played in berlin. these pictures where taken at that time, at nox arcana festival in sjz drugstore in schöneberg.\n\nactually the melancholy is double because drugstore has since been forced to move out and didn't find a new location yet. even if ME could return, there may not be another drugstore gig.",
-   "date": "2018-11-03",
-   "author": "Madmans Esprit",
-   "platform": "Instagram",
-   "translation": "Рівно рік тому гурт Madmans Esprit востаннє виступав у Берліні. Ці фотографії були зроблені саме тоді, на фестивалі Nox Arcana у клубі SJZ Drugstore у районі Шенеберг.\n\nНасправді меланхолія подвійна, оскільки з того часу «Drugstore» був змушений переїхати і ще не знайшов нового приміщення. Навіть якщо ME зможе повернутися, можливо, концерту в «Drugstore» більше не буде."
-  },
-  {
    "id": 13,
    "ready": true,
    "kind": "manual",
@@ -100,6 +72,6 @@
   }
  ],
  "next_id": 17,
- "last_day": "2026-12-19",
+ "last_day": "2026-12-20",
  "empty_noted": false
 }
