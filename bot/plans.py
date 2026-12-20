@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Optional
 from zoneinfo import ZoneInfo
 
+from .entities import to_html, visible
 from .enrich import tags_for
 from .state import State
 from .telegram import Telegram, TelegramError
@@ -94,18 +95,19 @@ class Plans:
 
     def caption(self, plan: dict, chat_id: str, today: date) -> str:
         parts = []
-        text = plan.get("text", "")
+        # Texts are kept as Telegram HTML (links and bold survive); plans from before that are plain.
+        text = plan.get("text", "") if plan.get("html") else escape(plan.get("text", ""), quote=False)
         if plan["kind"] == "piece":
             title, _, text = text.partition("\n")
-            parts.append(f"<b>Piece of history #{self.piece_number(plan)} – {escape(title.strip(), quote=False)}</b>")
+            parts.append(f"<b>Piece of history #{self.piece_number(plan)} – {title.strip()}</b>")
         elif plan["kind"] == "yearly":
             years = max(1, self._next_yearly(plan, today)[1])
             parts.append(f"<b>Цей день в історії: {years} {years_word(years)} тому</b>")
         elif plan["kind"] == "fact":
             parts.append("<b>Цікавий факт</b>")
         if text.strip():
-            parts.append(escape(text.strip(), quote=False))
-        tags = (["pieceofhistory"] if plan["kind"] == "piece" else []) + tags_for(self.cfg, plan.get("text", ""))
+            parts.append(text.strip())
+        tags = (["pieceofhistory"] if plan["kind"] == "piece" else []) + tags_for(self.cfg, visible(text))
         footer = escape(chat_id)
         if tags:  # hashtags sit right above the channel name, like in the other posts
             footer = " ".join(f"#{t}" for t in tags) + "\n" + footer
@@ -128,7 +130,7 @@ class Plans:
 
     def too_long(self, plan: dict) -> str:
         """An error to show the admin, or "" when the post fits Telegram's limits."""
-        length = len(self.caption(plan, self.cfg.get("channel", {}).get("chat_id", ""), date(2100, 1, 1)))
+        length = len(visible(self.caption(plan, self.cfg.get("channel", {}).get("chat_id", ""), date(2100, 1, 1))))
         limit = CAPTION_LIMIT if plan.get("media") else TEXT_LIMIT
         if length <= limit:
             return ""
@@ -229,9 +231,13 @@ class Plans:
     # --- commands ----------------------------------------------------------------------
 
     def handle(self, telegram: Telegram, text: str, media: list[tuple[str, str]],
-               now: Optional[datetime] = None) -> Optional[str]:
-        """The reply to an admin command, or None when it isn't a plans command."""
+               now: Optional[datetime] = None, entities: Optional[list[dict]] = None) -> Optional[str]:
+        """The reply to an admin command, or None when it isn't a plans command.
+
+        `entities` is the message's formatting; texts are stored as HTML so links and bold stay.
+        """
         now = (now or datetime.now(KYIV)).astimezone(KYIV)
+        text = to_html(text, entities)
         first, _, rest = text.strip().partition("\n")
         command, _, args = first.strip().partition(" ")
         command = command.split("@")[0].lower()
@@ -243,7 +249,7 @@ class Plans:
             if command in ("/plan", "/history", "/piece"):
                 return self._add_dated(command, args.strip(), body, media, now)
             if command == "/fact":
-                return self._add({"kind": "fact", "text": "\n".join(x for x in (args.strip(), body) if x),
+                return self._add({"kind": "fact", "html": True, "text": "\n".join(x for x in (args.strip(), body) if x),
                                   "media": media}, now)
             if command == "/plans":
                 return self.listing(now)
@@ -284,11 +290,11 @@ class Plans:
         if command in ("/plan", "/piece"):
             if datetime.combine(day, at, KYIV) <= now:
                 return "Ця дата вже минула."
-            plan = {"kind": "once" if command == "/plan" else "piece", "date": day.isoformat(), "time": f"{at:%H:%M}", "text": text, "media": media}
+            plan = {"kind": "once" if command == "/plan" else "piece", "html": True, "date": day.isoformat(), "time": f"{at:%H:%M}", "text": text, "media": media}
         else:
             if day >= now.date():
                 return "Для «цього дня в історії» потрібна дата, яка вже була."
-            plan = {"kind": "yearly", "date": day.isoformat(), "text": text, "media": media}
+            plan = {"kind": "yearly", "html": True, "date": day.isoformat(), "text": text, "media": media}
         return self._add(plan, now)
 
     def _add(self, plan: dict, now: datetime) -> str:
@@ -310,6 +316,7 @@ class Plans:
             if not text:
                 return "Напиши новий текст після номера: /plantext 3 і з нового рядка текст"
             changed["text"] = text
+            changed["html"] = True
         elif command == "/planmedia":
             changed["media"] = media
         elif command == "/plandate":
@@ -335,7 +342,7 @@ class Plans:
 
     def describe(self, plan: dict, now: datetime) -> str:
         names = {"once": "пост", "yearly": "цей день", "fact": "факт", "piece": "piece of history"}
-        first_line = (plan.get("text") or "").split("\n")[0]
+        first_line = (visible(plan["text"]) if plan.get("html") else plan.get("text", "")).split("\n")[0]
         short = first_line[:50] + ("…" if len(first_line) > 50 else "")
         media = f" 🖼×{len(plan['media'])}" if len(plan.get("media", [])) > 1 else (" 🖼" if plan.get("media") else "")
         return f"№{plan['id']} {names[plan['kind']]}, {self.when(plan, now)}: {short}{media}"

@@ -101,7 +101,7 @@ class Composer:
         if self.archive and command in ("/archive", "/queue", "/unqueue", "/date"):
             self._archive_command(command, text.strip()[len(text.strip().split()[0]):], media)
             return
-        reply = self.plans.handle(self.telegram, text, media) if self.plans else None
+        reply = self.plans.handle(self.telegram, text, media, entities=entities) if self.plans else None
         if reply:
             self._say(reply)
             return
@@ -139,9 +139,11 @@ class Composer:
         albums, self.albums = self.albums, {}
         for messages in albums.values():
             messages = sorted(messages, key=lambda m: m["message_id"])
-            caption = next((m.get("caption") for m in messages if m.get("caption")), "")
+            captioned = next((m for m in messages if m.get("caption")), {})
+            caption = captioned.get("caption", "")
             if caption.startswith("/"):
-                self._command(caption, [item for m in messages for item in extract_media(m)])
+                self._command(caption, [item for m in messages for item in extract_media(m)],
+                              captioned.get("caption_entities"))
             else:
                 self._make_draft(messages)
 

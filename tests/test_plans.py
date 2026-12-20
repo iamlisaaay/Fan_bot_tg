@@ -138,3 +138,55 @@ def test_pieces_of_history_are_numbered_in_date_order(plans):
     assert texts[0].startswith("<b>Piece of history #2 – Сеул, 2011</b>\n\nДалі")
     assert texts[1].startswith("<b>Piece of history #3 – Сеул, 2010</b>\n\nУсе почалося з Кюхо.\n\n#pieceofhistory\n@c")
     assert "#1, 22.12.2026 о 10:00 (вже вийшов)" in plans.handle(tg, "/plans", [], at(2026, 12, 29, 9))
+
+
+def test_entities_to_html_counts_utf16_and_nests():
+    from bot.entities import to_html, visible
+    text = "🖤 Лейбл Depressive <Illusions> & co"
+    start = len("🖤 Лейбл ".encode("utf-16-le")) // 2
+    entities = [{"type": "text_link", "offset": start, "length": 22, "url": "https://x.com/?a=1&b=2"},
+                {"type": "bold", "offset": start, "length": 10}]
+    html = to_html(text, entities)
+    assert html == ('🖤 Лейбл <a href="https://x.com/?a=1&amp;b=2"><b>Depressive</b> &lt;Illusions&gt;</a> &amp; co')
+    assert visible(html) == text
+    assert to_html("a < b", None) == "a &lt; b"
+
+
+def test_fact_keeps_links_and_counts_visible_length(plans):
+    tg = FakeTelegram()
+    text = "/fact\nЛейбл Depressive Illusions Records перевидав демо"
+    offset = len("/fact\nЛейбл ")
+    entities = [{"type": "bot_command", "offset": 0, "length": 5},
+                {"type": "text_link", "offset": offset, "length": 28, "url": "https://di.example"}]
+    plans.handle(tg, text, [], at(2026, 12, 20, 12), entities=entities)
+    plans.handle(tg, "/planpreview 1", [], at(2026, 12, 20, 12))
+    assert tg.named("sendMessage")[0]["text"] == (
+        '<b>Цікавий факт</b>\n\nЛейбл <a href="https://di.example">Depressive Illusions Records</a> '
+        "перевидав демо\n\n@c")
+    assert "Лейбл Depressive Illusions Records" in plans.handle(tg, "/plans", [], at(2026, 12, 20, 12))
+    # A long link address doesn't count towards the 1024 limit, only the words the reader sees.
+    long = "/fact\n" + "а" * 990
+    assert "Додала" in plans.handle(tg, long, [("photo", "p")], at(2026, 12, 20, 12),
+                                     entities=[{"type": "text_link", "offset": 6, "length": 5, "url": "https://" + "x" * 300}])
+
+
+def test_old_plain_plans_are_still_escaped(plans):
+    tg = FakeTelegram()
+    plans.items.append({"id": 7, "kind": "fact", "text": "a < b", "media": []})
+    plans.handle(tg, "/planpreview 7", [], at(2026, 12, 20, 12))
+    assert tg.named("sendMessage")[0]["text"].startswith("<b>Цікавий факт</b>\n\na &lt; b")
+
+
+def test_album_caption_formatting_reaches_plans(tmp_path):
+    tg = FakeTelegram()
+    bot = Composer(tg, CFG, str(ADMIN), plans=Plans(tmp_path / "plans.json", CFG))
+    caption = "/fact Дивись тут"
+    for message_id, file_id in ((1, "a"), (2, "b")):
+        message = {"message_id": message_id, "from": {"id": ADMIN}, "media_group_id": "g",
+                   "photo": [{"file_id": file_id}]}
+        if message_id == 1:
+            message.update(caption=caption, caption_entities=[{"type": "text_link", "offset": 13, "length": 3,
+                                                               "url": "https://t.me"}])
+        bot.handle({"message": message})
+    bot.flush_albums()
+    assert bot.plans.items[0]["text"] == 'Дивись <a href="https://t.me">тут</a>'
