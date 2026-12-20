@@ -103,6 +103,8 @@ def test_manual_post_with_buttons(bot):
     click(bot, buttons[1][0]["callback_data"])
     assert item["author"] == "Kyuho"
     platforms = json.loads(bot.telegram.named("editMessageText")[-1]["reply_markup"])["inline_keyboard"]
+    assert [[b["text"] for b in row] for row in platforms] == [
+        ["Instagram", "X", "YouTube"], ["TikTok", "Facebook"], ["Інше / не писати"]]
     click(bot, platforms[0][0]["callback_data"])  # Instagram
     assert item["ready"] and item["platform"] == "Instagram"
     # The preview went to the admin, not the channel.
@@ -200,6 +202,8 @@ def test_manual_date_and_date_command(bot):
     assert "повністю" in bot.telegram.admin_texts()[-1]
     post, _ = bot.archive.build({**item, "author": "Kyuho", "platform": "Instagram"})
     assert post.subtitle == "14 березня 2019"
+    post, _ = bot.archive.build({**item, "author": "Kyuho", "platform": "Facebook"})
+    assert post.label.endswith("в Facebook")
 
 
 def test_links_on_one_line_are_one_post(bot):

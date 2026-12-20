@@ -29,7 +29,7 @@ from .translate import Translation, translate
 log = logging.getLogger(__name__)
 KYIV_TZ = "Europe/Kyiv"
 YOUTUBE_ID = re.compile(r"(?:youtu\.be/|youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/))([\w-]{11})")
-PLATFORMS = {"ig": "Instagram", "x": "X", "yt": "YouTube", "tt": "TikTok", "other": ""}
+PLATFORMS = {"ig": "Instagram", "x": "X", "yt": "YouTube", "tt": "TikTok", "fb": "Facebook", "other": ""}
 
 HELP = (
     "Архів (один пост щодня о {hour}:00)\n"
@@ -217,9 +217,9 @@ class Archive:
         return {"inline_keyboard": rows}
 
     def platform_buttons(self, item: dict) -> dict:
-        names = {"ig": "Instagram", "x": "X", "yt": "YouTube", "tt": "TikTok", "other": "Інше / не писати"}
+        names = {code: name or "Інше / не писати" for code, name in PLATFORMS.items()}
         row = [{"text": label, "callback_data": f"arc:p:{item['id']}:{code}"} for code, label in names.items()]
-        return {"inline_keyboard": [row[:3], row[3:]]}
+        return {"inline_keyboard": [row[:3], row[3:5], row[5:]]}
 
     def on_button(self, data: str) -> tuple[str, Optional[dict], Optional[dict]]:
         """Returns (text for the button message, next keyboard or None, item to preview or None)."""
