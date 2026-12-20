@@ -116,3 +116,25 @@ def test_composer_routes_plan_commands(tmp_path):
                             "photo": [{"file_id": "small"}, {"file_id": "big"}]}})
     assert tg.named("sendMessage")[-1]["text"].startswith("Додала: №1 факт")
     assert bot.plans.items[0]["media"] == [("photo", "big")]
+
+
+def test_pieces_of_history_are_numbered_in_date_order(plans):
+    tg = FakeTelegram()
+    now = at(2026, 12, 20, 12)
+    assert "№1 piece of history, #1, 25.12.2026 о 18:00: Сеул, 2010" in plans.handle(
+        tg, "/piece 25.12.2026 18:00\nСеул, 2010\nУсе почалося з Кюхо.", [], now)
+    # Added later but scheduled earlier: it takes #1 and the first one moves to #2.
+    assert "#1, 22.12.2026" in plans.handle(tg, "/piece 22.12.2026\nПролог\nТекст", [("photo", "p")], now)
+    assert "#2, 25.12.2026" in plans.handle(tg, "/plans", [], now)
+    assert "заголовок" in plans.handle(tg, "/piece 30.12.2026", [], now)
+
+    plans.tick(tg, at(2026, 12, 22, 10, 5))
+    assert tg.named("sendPhoto")[0]["caption"] == "<b>Piece of history #1 – Пролог</b>\n\nТекст\n\n#pieceofhistory\n\n@c"
+    plans.handle(tg, "/plandate 1 28.12.2026 18:00", [], now)
+    plans.handle(tg, "/piece 26.12.2026 18:00\nСеул, 2011\nДалі", [], now)
+    plans.tick(tg, at(2026, 12, 26, 18, 1))
+    plans.tick(tg, at(2026, 12, 28, 18, 1))
+    texts = [m["text"] for m in tg.named("sendMessage")]
+    assert texts[0].startswith("<b>Piece of history #2 – Сеул, 2011</b>\n\nДалі")
+    assert texts[1].startswith("<b>Piece of history #3 – Сеул, 2010</b>\n\nУсе почалося з Кюхо.\n\n#pieceofhistory\n\n@c")
+    assert "#1, 22.12.2026 о 10:00 (вже вийшов)" in plans.handle(tg, "/plans", [], at(2026, 12, 29, 9))

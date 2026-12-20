@@ -4,6 +4,8 @@ Three kinds:
   once    – /plan 25.01.2027 18:00 + text: goes out once at that time (e.g. "the tour starts today").
   yearly  – /history 12.02.2026 + text: every year on that day, "N years ago" over the text.
   fact    – /fact + text: a pool of facts; one goes out each week, every fact only once.
+  piece   – /piece 25.12.2026 18:00 + title line + text: "Piece of history #N – title", numbered
+            by the bot in the order they go out.
 
 Each can carry photos or videos sent with the command. /plans lists everything; /plantext,
 /planmedia, /plandate, /planpreview and /delplan change any of them by number.
@@ -34,7 +36,7 @@ GROUP_KINDS = ("photo", "video")  # what Telegram lets us mix in one album
 WEEKDAYS = ["понеділок", "вівторок", "середу", "четвер", "п'ятницю", "суботу", "неділю"]
 WHEN = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?")
 
-COMMANDS = ("/plan", "/history", "/fact", "/plans", "/plantext", "/planmedia", "/plandate",
+COMMANDS = ("/plan", "/history", "/fact", "/piece", "/plans", "/plantext", "/planmedia", "/plandate",
             "/planpreview", "/delplan")
 
 HELP = (
@@ -42,6 +44,8 @@ HELP = (
     "/plan 25.01.2027 18:00 + текст з нового рядка – пост один раз у цей час (без часу – о 10:00)\n"
     "/history 12.02.2026 + текст – «цей день в історії»: щороку в цей день «N років тому» і твій текст\n"
     "/fact + текст – цікавий факт; щотижня виходить один, кожен лише раз\n"
+    "/piece 25.12.2026 18:00 + з нового рядка заголовок (Сеул, 2010) + далі текст – "
+    "«Piece of history #N – Сеул, 2010», номер бот ставить сам\n"
     "До кожної можна прикріпити фото чи відео (кілька – альбомом).\n"
     "/plans – список з номерами\n"
     "/plantext 3 + текст – замінити текст\n"
@@ -67,6 +71,7 @@ class Plans:
         self.state.data.setdefault("next_id", 1)
         self.state.data.setdefault("done", [])
         self.state.data.setdefault("facts_posted", [])
+        self.state.data.setdefault("pieces_posted", 0)
         settings = cfg.get("plans", {})
         self.hour = int(settings.get("hour", 10))
         self.fact_weekday = int(settings.get("fact_weekday", 5))  # 0 = Monday; Saturday by default
@@ -89,14 +94,18 @@ class Plans:
 
     def caption(self, plan: dict, chat_id: str, today: date) -> str:
         parts = []
-        if plan["kind"] == "yearly":
+        text = plan.get("text", "")
+        if plan["kind"] == "piece":
+            title, _, text = text.partition("\n")
+            parts.append(f"<b>Piece of history #{self.piece_number(plan)} – {escape(title.strip(), quote=False)}</b>")
+        elif plan["kind"] == "yearly":
             years = max(1, self._next_yearly(plan, today)[1])
             parts.append(f"<b>Цей день в історії: {years} {years_word(years)} тому</b>")
         elif plan["kind"] == "fact":
             parts.append("<b>Цікавий факт</b>")
-        if plan.get("text"):
-            parts.append(escape(plan["text"], quote=False))
-        tags = tags_for(self.cfg, plan.get("text", ""))
+        if text.strip():
+            parts.append(escape(text.strip(), quote=False))
+        tags = (["pieceofhistory"] if plan["kind"] == "piece" else []) + tags_for(self.cfg, plan.get("text", ""))
         if tags:
             parts.append(" ".join(f"#{t}" for t in tags))
         parts.append(escape(chat_id))
@@ -139,13 +148,30 @@ class Plans:
                 return day, year - start.year
             year += 1
 
+    @staticmethod
+    def _at(plan: dict) -> str:
+        return f"{plan['date']} {plan.get('time', '')}"
+
+    def piece_number(self, plan: dict) -> int:
+        """The number it went out with, or the one it will get if the pieces go out in date order."""
+        if "number" in plan:
+            return plan["number"]
+        # By id, because the plan may be a not-yet-saved copy (when adding or editing).
+        mine = (self._at(plan), plan.get("id", 10 ** 9))
+        earlier = [p for p in self.items if p["kind"] == "piece" and "number" not in p
+                   and p["id"] != plan.get("id") and (self._at(p), p["id"]) < mine]
+        return self.state.data["pieces_posted"] + 1 + len(earlier)
+
     def _next_fact_day(self, today: date) -> date:
         return today + timedelta(days=(self.fact_weekday - today.weekday()) % 7)
 
     def when(self, plan: dict, now: datetime) -> str:
         today = now.date()
-        if plan["kind"] == "once":
-            return f"{date.fromisoformat(plan['date']):%d.%m.%Y} о {plan.get('time', f'{self.hour}:00')}"
+        if plan["kind"] in ("once", "piece"):
+            moment = f"{date.fromisoformat(plan['date']):%d.%m.%Y} о {plan.get('time', f'{self.hour}:00')}"
+            if plan["kind"] == "piece":
+                moment = f"#{self.piece_number(plan)}, {moment}" + (" (вже вийшов)" if "number" in plan else "")
+            return moment
         if plan["kind"] == "yearly":
             day, years = self._next_yearly(plan, today)
             return f"щороку {day:%d.%m}, найближче {day:%d.%m.%Y} ({years} {years_word(years)})"
@@ -171,6 +197,9 @@ class Plans:
                 self.state.data["done"].append(key)
                 if plan["kind"] == "fact":
                     self.state.data["facts_posted"].append(plan["id"])
+                if plan["kind"] == "piece":
+                    plan["number"] = self.piece_number(plan)
+                    self.state.data["pieces_posted"] = max(self.state.data["pieces_posted"], plan["number"])
                 self._save()
                 try:
                     self.send(telegram, plan, telegram.chat_id, today)
@@ -179,11 +208,11 @@ class Plans:
 
     def _due_key(self, plan: dict, now: datetime) -> str:
         today = now.date()
-        if plan["kind"] == "once":
+        if plan["kind"] in ("once", "piece"):
             hour, minute = map(int, plan.get("time", f"{self.hour}:00").split(":"))
             at = datetime.combine(date.fromisoformat(plan["date"]), time(hour, minute), KYIV)
             # Late by up to a day still goes out (the bot may have been asleep), older plans don't.
-            return f"once:{plan['id']}" if at <= now < at + timedelta(days=1) else ""
+            return f"{plan['kind']}:{plan['id']}" if at <= now < at + timedelta(days=1) else ""
         if plan["kind"] == "yearly":
             day, years = self._next_yearly(plan, today)
             return f"yearly:{plan['id']}:{day.year}" if day == today and now.hour >= self.hour else ""
@@ -210,7 +239,7 @@ class Plans:
         media = [(k, f) for k, f in media if k in GROUP_KINDS]
         body = rest.strip()
         with self.lock:
-            if command in ("/plan", "/history"):
+            if command in ("/plan", "/history", "/piece"):
                 return self._add_dated(command, args.strip(), body, media, now)
             if command == "/fact":
                 return self._add({"kind": "fact", "text": "\n".join(x for x in (args.strip(), body) if x),
@@ -237,7 +266,8 @@ class Plans:
 
     def _add_dated(self, command: str, args: str, body: str, media: list, now: datetime) -> str:
         match = WHEN.match(args)
-        example = "/plan 25.01.2027 18:00" if command == "/plan" else "/history 12.02.2026"
+        example = {"/plan": "/plan 25.01.2027 18:00", "/history": "/history 12.02.2026",
+                   "/piece": "/piece 25.12.2026 18:00"}[command]
         if not match:
             return f"Напиши дату так: {example}, а текст – з нового рядка.\n\n{HELP}"
         try:
@@ -246,12 +276,14 @@ class Plans:
         except ValueError:
             return f"Не розумію дату: {match.group(0)}"
         text = "\n".join(x for x in (args[match.end():].strip(), body) if x)
+        if command == "/piece" and not text:
+            return "Напиши з нового рядка заголовок (наприклад: Сеул, 2010), а під ним текст."
         if not text and not media:
             return f"А що публікувати? Текст пиши з нового рядка після {example}."
-        if command == "/plan":
+        if command in ("/plan", "/piece"):
             if datetime.combine(day, at, KYIV) <= now:
                 return "Ця дата вже минула."
-            plan = {"kind": "once", "date": day.isoformat(), "time": f"{at:%H:%M}", "text": text, "media": media}
+            plan = {"kind": "once" if command == "/plan" else "piece", "date": day.isoformat(), "time": f"{at:%H:%M}", "text": text, "media": media}
         else:
             if day >= now.date():
                 return "Для «цього дня в історії» потрібна дата, яка вже була."
@@ -291,7 +323,7 @@ class Plans:
             except ValueError:
                 return f"Не розумію дату: {text}"
             changed["date"] = day.isoformat()
-            if at and plan["kind"] == "once":
+            if at and plan["kind"] in ("once", "piece"):
                 changed["time"] = f"{at:%H:%M}"
         error = self.too_long(changed)
         if error:
@@ -301,7 +333,7 @@ class Plans:
         return f"Змінила: {self.describe(plan, now)}"
 
     def describe(self, plan: dict, now: datetime) -> str:
-        names = {"once": "пост", "yearly": "цей день", "fact": "факт"}
+        names = {"once": "пост", "yearly": "цей день", "fact": "факт", "piece": "piece of history"}
         first_line = (plan.get("text") or "").split("\n")[0]
         short = first_line[:50] + ("…" if len(first_line) > 50 else "")
         media = f" 🖼×{len(plan['media'])}" if len(plan.get("media", [])) > 1 else (" 🖼" if plan.get("media") else "")
@@ -310,6 +342,6 @@ class Plans:
     def listing(self, now: datetime) -> str:
         if not self.items:
             return "Запланованих постів немає.\n\n" + HELP
-        order = {"once": 0, "yearly": 1, "fact": 2}
+        order = {"once": 0, "piece": 0, "yearly": 1, "fact": 2}
         items = sorted(self.items, key=lambda p: (order[p["kind"]], p.get("date", ""), p["id"]))
         return "\n".join(self.describe(p, now) for p in items)
