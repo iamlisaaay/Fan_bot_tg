@@ -55,9 +55,22 @@
    ],
    "added": "2026-12-20T20:22:42+02:00",
    "id": 4
+  },
+  {
+   "kind": "fact",
+   "text": "До Madmans Esprit Кюхо співав у гурті з незвичайною назвою - Potato Pizza. Це його найперший відомий проєкт, у якому він брав участь ще зі шкільних років.\n\nА от за словами фанатів, один із треків того періоду ледь не став «втраченим медіа». Колись запис лежав на старому YouTube-каналі вокаліста - поруч із кліпом на «계단» (Gyedan, «Сходи») та кавером на Ryoujoku no Ame гурту Dir en grey. Коли акаунт зник, пісня надовго загубилася, але нині її знову можна послухати: https://www.youtube.com/watch?v=KSFBu-Xcf80",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAPtaygkwHeDcbfOAfuBAqCZM6dMbdEAAjQmaxvR7UBJU2oHtx-NCQ4BAAMCAAN4AAM9BA"
+    ]
+   ],
+   "added": "2026-12-20T20:56:00+02:00",
+   "id": 5
   }
  ],
- "next_id": 5,
+ "next_id": 6,
  "done": [],
- "facts_posted": []
+ "facts_posted": [],
+ "pieces_posted": 0
 }
