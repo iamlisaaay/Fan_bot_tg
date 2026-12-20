@@ -88,9 +88,30 @@
    "added": "2026-12-20T22:05:09+02:00",
    "id": 6,
    "html": true
+  },
+  {
+   "kind": "fact",
+   "html": true,
+   "text": "Назву Madmans Esprit придумав не Кюхо. В інтерв'ю NipponGaku він розповів, що її вибрав колишній гітарист, один із засновників гурту:\n\n«Він написав це у своїх соцмережах, бо звучало круто, а я подумав, що це гарна назва для гурту».\n\nЗа даними Вікіпедії, цим гітаристом був Чонбін (睛彬) – той самий, що разом із Кюхо записав демо 2012 року.\n\nНа фото – Чонбін та Кюхо, з посту гурту у Facebook «New concept» від 29 січня 2013 року.",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBHGsoRDCxQw7dzrdTqaEKJWWkcYfRAAJAH2sb0e1ISSoSZL-TlWvIAQADAgADeQADPQQ"
+    ],
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBHWsoRDBf305gO9npFXmRl-isv0d5AAJBH2sb0e1IST-MMfvtZwI8AQADAgADeQADPQQ"
+    ],
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBHmsoRDBoe5Uia_VVCut_PwI-mZUmAAJCH2sb0e1ISaExQSAOjyi-AQADAgADeQADPQQ"
+    ]
+   ],
+   "added": "2026-12-20T23:10:10+02:00",
+   "id": 7
   }
  ],
- "next_id": 7,
+ "next_id": 8,
  "done": [],
  "facts_posted": [],
  "pieces_posted": 0
