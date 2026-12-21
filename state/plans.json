@@ -91,7 +91,9 @@
   }
  ],
  "next_id": 8,
- "done": [],
+ "done": [
+  "once:1"
+ ],
  "facts_posted": [],
  "pieces_posted": 0
 }
