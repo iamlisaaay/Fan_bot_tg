@@ -4,22 +4,6 @@
  "blocked_until": 0.0,
  "queue": [
   {
-   "id": 15,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "photo",
-     "AgACAgIAAxkBAAOZayRfwXwbg8Mb67dIpBGUoqmQ5NEAApEnaxuzxShJTqKA6sndk4oBAAMCAAN4AAM9BA"
-    ]
-   ],
-   "text": "\"glorifying suicide\" is now available on every streaming service (and bandcamp! sorry for the delay, there has been a problem with the release at first) Have you already heard it?\nAlso we had a very intense record release party in Stockholm, thank you to @klubblunacy for the invite and to all those who attended. We'll definitely be back in Sweden in the future.",
-   "date": "2019-05-06",
-   "author": "Madmans Esprit",
-   "platform": "Instagram",
-   "translation": "Альбом «glorifying suicide» тепер доступний на всіх стрімінгових сервісах (і на Bandcamp! Вибачте за затримку, спочатку виникли проблеми з випуском). Ви вже його слухали?\nТакож у нас відбулася дуже яскрава вечірка з нагоди виходу альбому в Стокгольмі. Дякуємо @klubblunacy за запрошення та всім, хто прийшов. Ми обов’язково повернемося до Швеції в майбутньому."
-  },
-  {
    "id": 16,
    "ready": true,
    "kind": "manual",
@@ -67,6 +51,6 @@
   }
  ],
  "next_id": 19,
- "last_day": "2026-12-22",
+ "last_day": "2026-12-23",
  "empty_noted": false
 }
