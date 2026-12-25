@@ -20,7 +20,7 @@
   },
   {
    "id": 20,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
