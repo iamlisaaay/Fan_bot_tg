@@ -68,7 +68,7 @@
   },
   {
    "id": 25,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
@@ -83,7 +83,7 @@
    "text": "Guitar recording session\nRhythm, melody, harmony and a scream bursting out pain and sorrow\n-\nSwipe to see the second video",
    "date": "2019-08-11",
    "author": "Madmans Esprit",
-   "platform": ""
+   "platform": "X"
   }
  ],
  "next_id": 26,
