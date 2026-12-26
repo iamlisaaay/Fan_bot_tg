@@ -17,9 +17,24 @@
    "date": "2015-03-26",
    "author": "Madmans Esprit",
    "platform": ""
+  },
+  {
+   "id": 21,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "video",
+     "BAACAgIAAxkBAAIBgmsv_FmkpnmwFyboT9JlJDRG_mJdAAO5AALli4BJyormPC3ko-M9BA"
+    ]
+   ],
+   "text": "Лімітований щомісячний випуск «Кюхо готує каву» вже на Patreon.\nПідтримуйте Madmans Esprit щомісяця на Patreon і дивіться лімітовані щомісячні матеріали.\n\nПідтримати тут:\nhttps://www.patreon.com/madmansespritkyuho",
+   "date": "2020-11-05",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 21,
+ "next_id": 22,
  "last_day": "2026-12-26",
  "empty_noted": false
 }
