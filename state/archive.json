@@ -52,7 +52,7 @@
   },
   {
    "id": 24,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
@@ -63,7 +63,7 @@
    "text": "\"Seoul\" will be released in just three days. There is a lot of preparations. There are many thoughts. Maybe there are feelings, hopefully not too much fear and hope or expectation.\nPlease listen to both songs, I believe they carry a meaning and I'm sure you will not be disappointed. (and if you want to be a great help, preorder a physical copy)",
    "date": "2019-10-14",
    "author": "Madmans Esprit",
-   "platform": ""
+   "platform": "Instagram"
   }
  ],
  "next_id": 25,
