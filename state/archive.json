@@ -104,7 +104,7 @@
   },
   {
    "id": 27,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
@@ -115,7 +115,7 @@
    "text": "You can still get some white tour shirts at madmansesprit.com (and you should)",
    "date": "2019-05-02",
    "author": "Madmans Esprit",
-   "platform": ""
+   "platform": "Instagram"
   }
  ],
  "next_id": 28,
