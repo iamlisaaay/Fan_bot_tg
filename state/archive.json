@@ -99,10 +99,26 @@
    "text": "Juho in Sweden\n(photo taken by @whirlingblack)",
    "date": "2019-05-23",
    "author": "Madmans Esprit",
-   "platform": "Instagram"
+   "platform": "Instagram",
+   "translation": "Джухо у Швеції\n(фотографія зроблена @whirlingblack)"
+  },
+  {
+   "id": 27,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBoGswAqWOWKqCL6LkRZhvhHBxCJ5OAAIjKmsb5YuASSWFVYwPoILgAQADAgADeQADPQQ"
+    ]
+   ],
+   "text": "You can still get some white tour shirts at madmansesprit.com (and you should)",
+   "date": "2019-05-02",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 27,
+ "next_id": 28,
  "last_day": "2026-12-26",
  "empty_noted": false
 }
