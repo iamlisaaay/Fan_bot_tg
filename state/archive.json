@@ -117,9 +117,24 @@
    "author": "Madmans Esprit",
    "platform": "Instagram",
    "translation": "На сайті madmansesprit.com ще можна придбати кілька білих футболок з туру (і вам варто це зробити)"
+  },
+  {
+   "id": 29,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBrWswDT6LK8YC0dT-8V9Bh1laS1QoAAKkKmsb5YuASStvIcguLsmDAQADAgADeAADPQQ"
+    ]
+   ],
+   "text": "Hello people, the album release is 1 day left.\nMake me famous already ok?\n\nhttps://www.youtube.com/watch?v=jp2K2X5LPt8",
+   "date": "2018-09-30",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 29,
+ "next_id": 30,
  "last_day": "2026-12-26",
  "empty_noted": false
 }
