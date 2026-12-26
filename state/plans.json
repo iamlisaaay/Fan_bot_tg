@@ -109,8 +109,11 @@
  ],
  "next_id": 9,
  "done": [
-  "once:1"
+  "once:1",
+  "fact-week:2026-12-26"
  ],
- "facts_posted": [],
+ "facts_posted": [
+  5
+ ],
  "pieces_posted": 0
 }
