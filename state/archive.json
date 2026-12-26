@@ -83,10 +83,26 @@
    "text": "Guitar recording session\nRhythm, melody, harmony and a scream bursting out pain and sorrow\n-\nSwipe to see the second video",
    "date": "2019-08-11",
    "author": "Madmans Esprit",
-   "platform": "X"
+   "platform": "X",
+   "translation": "Сесія запису гітари\nРитм, мелодія, гармонія та крик, сповнений болю й смутку\n-\nПроведіть пальцем, щоб переглянути друге відео"
+  },
+  {
+   "id": 26,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBnGswAfk5dwfOQzXa_LJLZ3Hc34j2AAIhKmsb5YuASR8cPM6DjhZoAQADAgADeQADPQQ"
+    ]
+   ],
+   "text": "Juho in Sweden\n(photo taken by @whirlingblack)",
+   "date": "2019-05-23",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 26,
+ "next_id": 27,
  "last_day": "2026-12-26",
  "empty_noted": false
 }
