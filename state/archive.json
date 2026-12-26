@@ -131,10 +131,26 @@
    "text": "Hello people, the album release is 1 day left.\nMake me famous already ok?\n\nhttps://www.youtube.com/watch?v=jp2K2X5LPt8",
    "date": "2018-09-30",
    "author": "Kyuho",
-   "platform": "Facebook"
+   "platform": "Facebook",
+   "translation": "Привіт, друзі, до виходу альбому залишився 1 день.\nЗробіть мене вже знаменитим, гаразд?\n\nhttps://www.youtube.com/watch?v=jp2K2X5LPt8"
+  },
+  {
+   "id": 30,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBs2swDhadXzEH8TEpoyAvNFJGV3IjAAKzKmsb5YuASdbnX5Of2a_LAQADAgADeAADPQQ"
+    ]
+   ],
+   "text": "Give me a job so I can afford making some music.\nI speak Korean, English, German and Japanese.\nWorked with 4 different translation companies.\nGood at creating digital contents.\nI can mix and master in Professional level.\nI'm a perfectionist and a workaholic.\nI look good enough to be a model.\nI hate Nazis.\nGood enough to be hired.\nThank you.\nBtw I'm serious.",
+   "date": "2018-09-05",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 30,
+ "next_id": 31,
  "last_day": "2026-12-26",
  "empty_noted": false
 }
