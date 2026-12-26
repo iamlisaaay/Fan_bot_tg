@@ -136,7 +136,7 @@
   },
   {
    "id": 30,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
@@ -147,7 +147,7 @@
    "text": "Give me a job so I can afford making some music.\nI speak Korean, English, German and Japanese.\nWorked with 4 different translation companies.\nGood at creating digital contents.\nI can mix and master in Professional level.\nI'm a perfectionist and a workaholic.\nI look good enough to be a model.\nI hate Nazis.\nGood enough to be hired.\nThank you.\nBtw I'm serious.",
    "date": "2018-09-05",
    "author": "Kyuho",
-   "platform": ""
+   "platform": "Facebook"
   }
  ],
  "next_id": 31,
