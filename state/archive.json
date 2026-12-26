@@ -147,10 +147,30 @@
    "text": "Give me a job so I can afford making some music.\nI speak Korean, English, German and Japanese.\nWorked with 4 different translation companies.\nGood at creating digital contents.\nI can mix and master in Professional level.\nI'm a perfectionist and a workaholic.\nI look good enough to be a model.\nI hate Nazis.\nGood enough to be hired.\nThank you.\nBtw I'm serious.",
    "date": "2018-09-05",
    "author": "Kyuho",
-   "platform": "Facebook"
+   "platform": "Facebook",
+   "translation": "Дайте мені роботу, щоб я міг собі дозволити займатися музикою.\nЯ розмовляю корейською, англійською, німецькою та японською мовами.\nПрацював у 4 різних перекладацьких компаніях.\nДобре справляюся зі створенням цифрового контенту.\nВмію здійснювати мікшування та мастеринг на професійному рівні.\nЯ перфекціоніст і трудоголік.\nЯ виглядаю достатньо добре, щоб бути моделлю.\nНенавиджу нацистів.\nДостатньо хороший, щоб мене найняли.\nДякую.\nДо речі, я серйозно."
+  },
+  {
+   "id": 31,
+   "ready": false,
+   "kind": "manual",
+   "media": [
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBt2swF6tXGhCiofY0a8eCV9s0Gj6RAALmKmsb5YuASV2o58NPy4c5AQADAgADeQADPQQ"
+    ],
+    [
+     "photo",
+     "AgACAgIAAxkBAAIBuGswF6sPDHI8Br_AsW4npuAJAzANAALnKmsb5YuASWLAXxswl6hfAQADAgADeQADPQQ"
+    ]
+   ],
+   "text": "Shut up Malfoy @ Seoul, Korea",
+   "date": "2018-07-08",
+   "author": "",
+   "platform": ""
   }
  ],
- "next_id": 31,
+ "next_id": 32,
  "last_day": "2026-12-26",
  "empty_noted": false
 }
