@@ -152,7 +152,7 @@
   },
   {
    "id": 31,
-   "ready": false,
+   "ready": true,
    "kind": "manual",
    "media": [
     [
@@ -167,7 +167,7 @@
    "text": "Shut up Malfoy @ Seoul, Korea",
    "date": "2018-07-08",
    "author": "Kyuho",
-   "platform": ""
+   "platform": "Facebook"
   }
  ],
  "next_id": 32,
