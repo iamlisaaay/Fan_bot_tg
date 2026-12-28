@@ -19,22 +19,6 @@
    "platform": ""
   },
   {
-   "id": 23,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "video",
-     "BAACAgIAAxkBAAIBjmsv_ZpnEO9IWqBwUyrgDe7mZRN6AAIWuQAC5YuASfxyeUL38hkAAT0E"
-    ]
-   ],
-   "text": "Watch Kyuho printing one of the new ME merch at @merch_out himself\nNew merchandise will be available first at Nomercy fest tomorrow and later on Bandcamp too",
-   "date": "2020-08-01",
-   "author": "Madmans Esprit",
-   "platform": "X",
-   "translation": "Подивіться, як Кюхо власноруч друкує один із нових сувенірів ME на @merch_out\nНові сувеніри спочатку будуть доступні завтра на фестивалі Nomercy, а згодом — і на Bandcamp"
-  },
-  {
    "id": 24,
    "ready": true,
    "kind": "manual",
@@ -156,6 +140,6 @@
   }
  ],
  "next_id": 32,
- "last_day": "2026-12-27",
+ "last_day": "2026-12-28",
  "empty_noted": false
 }
