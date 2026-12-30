@@ -19,26 +19,6 @@
    "platform": ""
   },
   {
-   "id": 25,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "video",
-     "BAACAgIAAxkBAAIBlmswAQu1pAJjxql4AifDAAGnHbpYCQACOrkAAuWLgEn0H7ITBQ135D0E"
-    ],
-    [
-     "video",
-     "BAACAgIAAxkBAAIBl2swAQtlFbl6Fj-cgJUt3u8mST8HAAI8uQAC5YuASTEfQpvazfTaPQQ"
-    ]
-   ],
-   "text": "Guitar recording session\nRhythm, melody, harmony and a scream bursting out pain and sorrow\n-\nSwipe to see the second video",
-   "date": "2019-08-11",
-   "author": "Madmans Esprit",
-   "platform": "X",
-   "translation": "Сесія запису гітари\nРитм, мелодія, гармонія та крик, сповнений болю й смутку\n-\nПроведіть пальцем, щоб переглянути друге відео"
-  },
-  {
    "id": 26,
    "ready": true,
    "kind": "manual",
@@ -124,6 +104,6 @@
   }
  ],
  "next_id": 32,
- "last_day": "2026-12-29",
+ "last_day": "2026-12-30",
  "empty_noted": false
 }
