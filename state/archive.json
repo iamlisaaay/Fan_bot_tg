@@ -19,22 +19,6 @@
    "platform": ""
   },
   {
-   "id": 26,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "photo",
-     "AgACAgIAAxkBAAIBnGswAfk5dwfOQzXa_LJLZ3Hc34j2AAIhKmsb5YuASR8cPM6DjhZoAQADAgADeQADPQQ"
-    ]
-   ],
-   "text": "Juho in Sweden\n(photo taken by @whirlingblack)",
-   "date": "2019-05-23",
-   "author": "Madmans Esprit",
-   "platform": "Instagram",
-   "translation": "Джухо у Швеції\n(фотографія зроблена @whirlingblack)"
-  },
-  {
    "id": 27,
    "ready": true,
    "kind": "manual",
@@ -104,6 +88,6 @@
   }
  ],
  "next_id": 32,
- "last_day": "2026-12-30",
+ "last_day": "2026-12-31",
  "empty_noted": false
 }
