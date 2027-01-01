@@ -19,22 +19,6 @@
    "platform": ""
   },
   {
-   "id": 27,
-   "ready": true,
-   "kind": "manual",
-   "media": [
-    [
-     "photo",
-     "AgACAgIAAxkBAAIBoGswAqWOWKqCL6LkRZhvhHBxCJ5OAAIjKmsb5YuASSWFVYwPoILgAQADAgADeQADPQQ"
-    ]
-   ],
-   "text": "You can still get some white tour shirts at madmansesprit.com (and you should)",
-   "date": "2019-05-02",
-   "author": "Madmans Esprit",
-   "platform": "Instagram",
-   "translation": "На сайті madmansesprit.com ще можна придбати кілька білих футболок з туру (і вам варто це зробити)"
-  },
-  {
    "id": 29,
    "ready": true,
    "kind": "manual",
@@ -88,6 +72,6 @@
   }
  ],
  "next_id": 32,
- "last_day": "2026-12-31",
+ "last_day": "2027-01-01",
  "empty_noted": false
 }
