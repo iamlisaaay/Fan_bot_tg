@@ -123,10 +123,12 @@
  "next_id": 10,
  "done": [
   "once:1",
-  "fact-week:2026-12-26"
+  "fact-week:2026-12-26",
+  "fact-week:2027-01-02"
  ],
  "facts_posted": [
-  5
+  5,
+  7
  ],
  "pieces_posted": 0
 }
