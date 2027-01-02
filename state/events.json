@@ -158,7 +158,9 @@
  ],
  "next_id": 39,
  "board_id": 28,
- "done": [],
+ "done": [
+  "post:20"
+ ],
  "albums": [
   {
    "id": 1,
